@@ -11,7 +11,34 @@ shown to fail is not evidence of anything.
 
 Plan: `~/.claude/plans/cypher-is-a-browser-abundant-waffle.md`
 
-## Status — M1 through M7 are in
+`dist/` is **not committed** — it is build output. Run `npm run build` before loading
+the extension.
+
+## Status — M1 through M7 are in, and G1/G2 are verified on real traffic
+
+**Verified by hand on chatgpt.com, 2026-08-19**, by inspecting the outbound payload
+in the Network tab rather than by trusting the extension's own logs:
+
+- **G1 — the round trip.** The request body carried
+  `messages[0].content.parts[0] = "Draft a note for [PERSON_1], Aadhaar [AADHAAR_1] "`.
+  Neither the real name nor the real Aadhaar number left the machine. The rendered
+  answer had both values restored in place.
+- **G2 — no egress.** Confirmed alongside, with `npm run ci:no-egress` covering the
+  built bundle.
+- The badge reported *"Cypher replaced 2 values before sending"* — the `finding`
+  state, not the earlier false `warning`. That false warning was the one-phase
+  preview handshake: a preview that never acknowledged was reported as a shape
+  fault, which is what the two-phase handshake fixed.
+
+`test/chatgpt-real-shape.test.ts` encodes the observed request shape so a ChatGPT
+redeploy breaks CI instead of breaking silently. It computes its own Verhoeff-valid
+Aadhaar rather than embedding the one used during verification — a fixture is a file
+that gets copied and pushed, and this product exists to keep such values off other
+people's machines.
+
+**Claude is still unverified.** Its adapter is a reconstruction that has never been
+run against real traffic, exactly as ChatGPT's was until this check. Treat it as
+unproven until someone repeats the payload inspection on claude.ai.
 
 | Milestone | State |
 |---|---|
@@ -27,7 +54,7 @@ Plan: `~/.claude/plans/cypher-is-a-browser-abundant-waffle.md`
 
 ```sh
 npm install
-npm run verify     # typecheck + 231 tests + build + C1 gate
+npm run verify     # typecheck + 237 tests + build + C1 gate
 npm run corpus     # G3 detection report over the 40-document corpus
 npm run calibrate  # measured basis for the codename-breadth threshold
 npm run bench      # Layer 1 latency by input size
@@ -613,6 +640,11 @@ every emitted frame is still parseable JSON when a restored value contains
 quotes, backslashes and newlines.
 
 ## Known gaps
+
+- **Only ChatGPT has been verified against real traffic.** The Claude adapter, and
+  every response shape in the test suite other than the one noted above, are
+  reconstructions. They are internally consistent and heavily tested; that is a
+  weaker claim than "observed on the wire".
 
 - **Submit detection is heuristic.** Any Enter in any composer, any click on
   anything send-shaped. Deliberately tolerant: a missed submit weakens a check,
