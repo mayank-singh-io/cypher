@@ -1,0 +1,9 @@
+BENEFICIARY VERIFICATION SHEET — «FILE_NO:DSWO/LKO/PEN/2026/1187»
+
+1. «PERSON:Sunita Devi», widow pension, «PLACE:Kakori block»
+   Aadhaar «AADHAAR:456789012341», mobile «PHONE:9123456780»
+2. «PERSON:Mohan Lal», old age pension, «PLACE:Mall block»
+   Aadhaar «AADHAAR:567890123458», mobile «PHONE:8765432109»
+
+Both cases recommended by the «DESIGNATION:Block Development Officer».
+Disbursement reference 678901234561 raised on the treasury portal.

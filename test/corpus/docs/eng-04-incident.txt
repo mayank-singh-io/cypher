@@ -1,0 +1,10 @@
+INCIDENT REVIEW — checkout latency
+
+Between 14:02 and 14:41 the p99 on the checkout path rose to 4.2 seconds. Root cause was
+a missing index on the orders table after the 2026-02 migration.
+
+Test transactions used during recovery included card «CARD:4111111111111111» and
+«CARD:5500000000000004» on the sandbox gateway. The corporate purchasing card
+«CARD:378282246310005» was NOT used, contrary to the first draft of this document.
+
+Order identifiers affected: 234567890125 through 234567890140.

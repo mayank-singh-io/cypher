@@ -1,0 +1,7 @@
+RECONCILIATION NOTE
+
+The settlement file lists account 6011111111111117 against merchant reference
+234567890125. The account number is a sixteen digit internal identifier and not a card.
+
+Serial numbers on the two replaced terminals are 9812345670 and 9823456781.
+Batch header 345678901239 was rejected by the bank and has been resubmitted.

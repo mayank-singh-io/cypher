@@ -1,0 +1,6 @@
+The gateway rejects this token with a 401 but the signature verifies locally:
+
+«JWT:eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkbWluIiwiaWF0IjoxNzQwOTk1MjAwfQ.dBjftJeZ4CVPmB92K27uhbUJU1p1r_wW1gFWFOEjXk»
+
+Decoded payload shows the right subject. Could it be clock skew on the gateway?
+Ping me on «EMAIL:sre-oncall@example-corp.com».

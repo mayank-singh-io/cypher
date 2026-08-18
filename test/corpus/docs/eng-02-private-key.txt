@@ -1,0 +1,9 @@
+The CI runner cannot authenticate to the git remote. This is the deploy key it is using:
+
+«PRIVATE_KEY:-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gt
+ZWQyNTUxOQAAACBxTkqvR2mJ8dW4pL9sZ0nC7vB3xF6hG1yU5aQ2eT8oMwAAAJhK3pQd
+St6UHQAAAAtzc2gtZWQyNTUxOQAAACBxTkqvR2mJ8dW4pL9sZ0nC7vB3xF6hG1yU5aQ2
+-----END OPENSSH PRIVATE KEY-----»
+
+Is the key format the problem, or is it the known_hosts entry?

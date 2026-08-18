@@ -1,0 +1,429 @@
+{
+  "documents": 40,
+  "characters": 15059,
+  "subtotals": {
+    "checksum": {
+      "labelled": 23,
+      "tp": 23,
+      "miscat": 0,
+      "partial": 0,
+      "fp": 2,
+      "fpShown": 2,
+      "fn": 0
+    },
+    "structureOnly": {
+      "labelled": 25,
+      "tp": 25,
+      "miscat": 0,
+      "partial": 0,
+      "fp": 19,
+      "fpShown": 0,
+      "fn": 0
+    },
+    "selfIdentifying": {
+      "labelled": 17,
+      "tp": 16,
+      "miscat": 0,
+      "partial": 0,
+      "fp": 0,
+      "fpShown": 0,
+      "fn": 1
+    },
+    "gazetteer": {
+      "labelled": 67,
+      "tp": 66,
+      "miscat": 1,
+      "partial": 0,
+      "fp": 2,
+      "fpShown": 0,
+      "fn": 0
+    },
+    "department": {
+      "labelled": 8,
+      "tp": 8,
+      "miscat": 0,
+      "partial": 0,
+      "fp": 0,
+      "fpShown": 0,
+      "fn": 0
+    }
+  },
+  "governmentMode": {
+    "department": "PWD Division II, Lucknow",
+    "rulesLoaded": 4,
+    "problems": [],
+    "allowList": [
+      {
+        "entry": "ee.div2.lko@nic.in",
+        "removed": [
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          },
+          {
+            "doc": "gov-02-tender.txt",
+            "category": "EMAIL",
+            "text": "ee.div2.lko@nic.in"
+          }
+        ]
+      }
+    ]
+  },
+  "pan": {
+    "labelled": 8,
+    "correct": 8,
+    "falsePositives": 11,
+    "falsePositivesPassingHolderTypeRule": 3,
+    "falsePositivesFailingHolderTypeRule": 8,
+    "falsePositivesSurfaced": 0,
+    "note": "No published checksum. Never blended into an aggregate."
+  },
+  "underCovered": [],
+  "suppressionRules": [
+    {
+      "rule": "layer1:ifsc/cue-absent",
+      "demoted": 3,
+      "stillShown": 0,
+      "noiseSilenced": 3,
+      "realSilenced": 0
+    },
+    {
+      "rule": "layer1:pan/cue-absent",
+      "demoted": 11,
+      "stillShown": 0,
+      "noiseSilenced": 11,
+      "realSilenced": 0
+    },
+    {
+      "rule": "layer1:pan/cue-distant",
+      "demoted": 1,
+      "stillShown": 1,
+      "noiseSilenced": 0,
+      "realSilenced": 0
+    }
+  ],
+  "surfacedFalsePositives": 2,
+  "silentFalsePositives": 21,
+  "falsePositives": [
+    {
+      "doc": "clin-02-discharge.txt",
+      "category": "CARD",
+      "text": "6011111111111117",
+      "validated": true,
+      "surfaced": true
+    },
+    {
+      "doc": "clin-06-trap.txt",
+      "category": "PAN",
+      "text": "MOTOR1200H",
+      "validated": false,
+      "surfaced": false
+    },
+    {
+      "doc": "clin-06-trap.txt",
+      "category": "IFSC",
+      "text": "PUMP0A12B34",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "clin-06-trap.txt",
+      "category": "PHONE",
+      "text": "9812345670",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "eng-07-trap-luhn.txt",
+      "category": "CARD",
+      "text": "6011111111111117",
+      "validated": true,
+      "surfaced": true
+    },
+    {
+      "doc": "eng-07-trap-luhn.txt",
+      "category": "PHONE",
+      "text": "9812345670",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "eng-07-trap-luhn.txt",
+      "category": "PHONE",
+      "text": "9823456781",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "eng-08-mixed.txt",
+      "category": "PAN",
+      "text": "DRAWG0871F",
+      "validated": false,
+      "surfaced": false
+    },
+    {
+      "doc": "eng-09-trap-hashes.txt",
+      "category": "PAN",
+      "text": "MOTOR1200H",
+      "validated": false,
+      "surfaced": false
+    },
+    {
+      "doc": "eng-09-trap-hashes.txt",
+      "category": "IFSC",
+      "text": "PUMP0A12B34",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "eng-09-trap-hashes.txt",
+      "category": "PAN",
+      "text": "NHAIB2019C",
+      "validated": false,
+      "surfaced": false
+    },
+    {
+      "doc": "gov-02-tender.txt",
+      "category": "PAN",
+      "text": "PWDLK2024A",
+      "validated": true,
+      "surfaced": false
+    },
+    {
+      "doc": "gov-10-trap-numbers.txt",
+      "category": "PHONE",
+      "text": "9812345670",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "gov-11-trap-codes.txt",
+      "category": "PAN",
+      "text": "PWDLK2024A",
+      "validated": true,
+      "surfaced": false
+    },
+    {
+      "doc": "gov-11-trap-codes.txt",
+      "category": "PAN",
+      "text": "NHAIB2019C",
+      "validated": false,
+      "surfaced": false
+    },
+    {
+      "doc": "gov-11-trap-codes.txt",
+      "category": "PAN",
+      "text": "DRAWG0871F",
+      "validated": false,
+      "surfaced": false
+    },
+    {
+      "doc": "gov-11-trap-codes.txt",
+      "category": "IFSC",
+      "text": "PUMP0A12B34",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "gov-11-trap-codes.txt",
+      "category": "PAN",
+      "text": "MOTOR1200H",
+      "validated": false,
+      "surfaced": false
+    },
+    {
+      "doc": "gov-17-trap-dates.txt",
+      "category": "PHONE",
+      "text": "9812345670",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "gov-17-trap-dates.txt",
+      "category": "PAN",
+      "text": "PWDLK2024A",
+      "validated": true,
+      "surfaced": false
+    },
+    {
+      "doc": "legal-05-trap.txt",
+      "category": "DESIGNATION",
+      "text": "Advocate",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "legal-05-trap.txt",
+      "category": "PAN",
+      "text": "NHAIB2019C",
+      "validated": false,
+      "surfaced": false
+    },
+    {
+      "doc": "legal-06-mixed.txt",
+      "category": "DESIGNATION",
+      "text": "Advocate",
+      "validated": null,
+      "surfaced": false
+    }
+  ],
+  "inScopeMisses": [
+    {
+      "doc": "gov-02-tender.txt",
+      "category": "EMAIL",
+      "text": "ee.div2.lko@nic.in"
+    }
+  ],
+  "outOfScope": []
+}

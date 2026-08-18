@@ -1,0 +1,11 @@
+AFFIDAVIT (extract)
+
+I, «PERSON:Shabana Khatoon», wife of «PERSON:Mohd. Aslam», resident of «PLACE:Thakurganj»,
+«PLACE:Lucknow», do hereby solemnly affirm and state as under:
+
+1. That I am the deponent and am acquainted with the facts of the case.
+2. That my Aadhaar number is «AADHAAR:283746519200».
+3. That the contents of paragraphs 1 to 6 of the accompanying petition are true to my
+   knowledge.
+
+Deponent

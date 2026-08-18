@@ -1,0 +1,632 @@
+# Cypher
+
+Redacts confidential values on your own device before a prompt reaches a cloud AI
+tool, and restores them locally in the answer. The provider never receives the
+identifiers.
+
+**Detection never touches the network.** No telemetry, no runtime model fetch, no
+error reporting. `npm run ci:no-egress` enforces that against the built bundle,
+and every rule in it has a planted-violation test — a gate that has never been
+shown to fail is not evidence of anything.
+
+Plan: `~/.claude/plans/cypher-is-a-browser-abundant-waffle.md`
+
+## Status — M1 through M7 are in
+
+| Milestone | State |
+|---|---|
+| M1 — transport interception, vault, substitution, stream restoration, ChatGPT adapter, Layer 1 | **done** |
+| M2 — pre-send preview, per-finding accept/reject, local allowlist | **done** |
+| M3 — three-state UI, three-tier self-test, tripwires, uncovered-host notice | **done** |
+| M4 — 40-document corpus, FP/FN report, per-KB latency budget | **done** |
+| M5 — Layer 2 (gazetteer + designation triggers) | **done** |
+| M6 — Government Mode policy files | **done** |
+| M7 — Claude adapter | **done** |
+
+## Run it
+
+```sh
+npm install
+npm run verify     # typecheck + 231 tests + build + C1 gate
+npm run corpus     # G3 detection report over the 40-document corpus
+npm run calibrate  # measured basis for the codename-breadth threshold
+npm run bench      # Layer 1 latency by input size
+```
+
+Then load `dist/` at `chrome://extensions` → Developer mode → **Load unpacked**.
+
+## How it works
+
+Interception is at the **transport**, not the DOM. A `world: "MAIN"` content
+script owns `window.fetch` at `document_start`, rewrites the outgoing request
+body, and rewrites the incoming SSE stream. The application is handed real
+values, so React renders real values and the **Copy button copies real values** —
+DOM patching would have failed all three of those, plus split tokens.
+
+And because a patched `fetch` is just an async function, it can `await`. That is
+where the pre-send preview lives: the request is held open inside the promise while
+the dialog is up, with no synthetic-event replay.
+
+```
+submit
+  -> patched fetch (MAIN)         reads body, extracts prompt
+  -> bridge (postMessage)         to the extension's ISOLATED world
+  -> Layer 1 detect + substitute  vault assigns [CATEGORY_N]
+  -> native fetch                 sanitised body on the wire
+  -> SSE restore transform        tokens -> real values, split-safe
+  -> application renders          real names, working Copy button
+```
+
+## Constraints, as implemented
+
+- **C1 — no network egress for detection.** `scripts/egress-rules.mjs`, enforced
+  on `dist/` and unit-tested per rule.
+- **C2 — the mapping never persists.** The vault lives only in the ISOLATED
+  content script (`src/engine/twin/vault.ts`), dies on `pagehide`, and the gate
+  forbids `localStorage` / `sessionStorage` / `indexedDB` / `document.cookie` /
+  `chrome.storage` **writes** / `chrome.storage.sync` / `chrome.runtime.sendMessage`
+  in that bundle. Storage *reads* are permitted since M6 so a department policy can
+  be loaded — see the narrow relaxation below.
+  *Reworded from the original spec, which said "never messaged to the service
+  worker" and thereby forbade the offscreen document a bundled model needs. The
+  intent is never persisted, never egressed.*
+  Persisting **rules** (M2's allowlist, M6's policy files) is allowed — C2
+  governs mappings, not rules — and the gate will be relaxed for that explicitly.
+- **C4 — failure is loud and local.** An unresolved token stays visible as
+  `[PERSON_1]`; text held back for reassembly is never dropped; and if the engine
+  does not answer, the request is **withheld**, never sent in the clear.
+- **C5 — no all-clear state.** The UI has exactly three states: silent, finding,
+  warning (`src/ui/banner.ts`). There is never a fourth. The warning is
+  collapsible but **not dismissible** — it shrinks to a marker that stays for the
+  life of the page, because dismissing it into silence would hand back the false
+  all-clear by another route.
+- **C6 — token consistency.** Scoped per conversation, so it holds across turns
+  and not merely within one prompt — which is where it actually matters, because
+  turn 2 refers to the person named in turn 1. A new conversation's vault is
+  adopted under the server-assigned id once the response reveals it.
+
+## Measurement (G3)
+
+`npm run corpus` scores the engine against 40 committed documents and writes
+`test/corpus/report.txt` and `report.json`. Documents carry their labels inline as
+`«CATEGORY:text»`, so ground truth cannot drift out of step with the text the way a
+separate offsets file always does.
+
+**No percentage is published.** A rate computed from forty documents is a claim
+wearing evidence's clothes — someone reads "4.7%" in a procurement meeting as a
+property of the software. Counts, plus the corpus itself, let a reader disagree
+using our own inputs. Every false positive and every miss is listed by document.
+
+No document is a real record. Collecting real notings to test a tool built to stop
+them leaving the machine would refute the product's own thesis, so these are
+synthetic, written to the shape of the real thing.
+
+### Category groups are never summed together
+
+| Group | Categories | Bounded by |
+|---|---|---|
+| Checksum-validated | AADHAAR, CARD, GSTIN | Verhoeff / Luhn / mod-36 |
+| **Structure-only** | **PAN**, IFSC, PHONE | **nothing comparable** |
+| Self-identifying | PRIVATE_KEY, API_KEY, JWT, EMAIL | PEM armour, vendor prefix, base64url triple |
+
+Aadhaar false positives are bounded by Verhoeff — a wrong twelve-digit number is
+rejected outright. **PAN false positives are bounded by nothing comparable**, because
+PAN has no published checksum. One aggregate covering both would describe neither
+and would flatter the weaker detector, so the three subtotals are reported apart
+and never added. **PAN additionally gets its own section**, split by whether the
+holder-type rule passed.
+
+That grouping earned its keep on the first run: **PAN produced 11 of the 21 false
+positives** — over half the noise from one detector. A blended number would have
+hidden that.
+
+### Detection rules and suppression rules are scrutinised separately
+
+The report lists every **detection rule** with what it contributed, and then lists
+every **suppression rule** — a rule that lowers a finding's severity rather than
+producing one — in its own section, held to a harder standard:
+
+> A detection rule that misfires produces noise, which is annoying. A suppression
+> rule that misfires hides a real finding from the person who needed to see it,
+> which is the failure this product exists to prevent.
+
+So suppression rules are measured by four columns — `demoted`, `still shown`,
+`noise silenced`, and **`REAL SILENCED`**, which must stay at zero. Findings carry
+a `suppressedBy` field precisely so this can be measured rather than assumed.
+
+**It found something on its first run.** The PAN context cue looked free when
+judged only by the false positives it removed. Measured as a suppression rule, it
+had silenced a *genuine* PAN — `ADEPS4521K`, row four of a verification table
+whose `PAN` column header sits more than 120 characters away. The cue became
+two-tier as a result:
+
+| Cue distance | Severity | Effect |
+|---|---|---|
+| within 120 chars | unchanged | surfaced normally |
+| elsewhere in the text | `medium` | still surfaced — a column header vouches for its rows |
+| nowhere in the text | `low` | substituted silently |
+
+`REAL SILENCED` is now zero on all three suppression rules, and
+`test/corpus.test.ts` pins it there — including a check that the suppression rules
+actually fire, so the invariant cannot pass by being vacuous.
+
+### Two FP columns, and the one that matters
+
+The report prints **FP** (every false positive) and **FP shown** (the ones a human
+is actually interrupted by). The gap is deliberate — a demoted finding is still
+substituted and still restored, so it costs the user nothing visible.
+
+Current state, Layer 1 only:
+
+```
+                    labelled  correct   FP  FP shown  missed
+checksum-validated        23       23    2         2       0
+structure-only            25       25   19         0       0
+self-identifying          17       17    0         0       0
+```
+
+Zero in-scope misses across 65 labelled values. The two remaining surfaced FPs are
+one sixteen-digit internal account number that happens to satisfy Luhn — nothing
+distinguishes it from a card, and a one-in-ten collision is the honest price of
+catching real cards.
+
+### What the corpus changed in the engine
+
+The first run showed a drawing register raising **five** alarms on a document
+containing nothing sensitive, all of them PAN-shaped sheet codes. So PAN and IFSC
+gained a **context cue**: without a nearby word like `PAN`, `permanent account`,
+`assessee`, `IFSC` or `bank`, the match is demoted to low severity. It is still
+detected, still substituted, still restored — only never surfaced.
+
+Surfaced false positives on clean documents went **13 → 1**. Protection did not
+change; the interruption did. This is the substitute-generously / surface-
+conservatively principle applied with a measurement behind it rather than a guess.
+
+### Layer 2 — gazetteer, not a model
+
+Layer 2 covers what has no fixed format: PERSON, ORG, PLACE, DESIGNATION. It is
+rules plus gazetteers behind the same `Detector` interface, so it is cuttable in
+one line of `src/engine/index.ts`.
+
+The reasoning was measured, not assumed. The spec's own worked example —
+*"Inspector Sharma at the Hazratganj station"* — is exactly where a newswire-trained
+NER model is weakest: it knows neither "Hazratganj" nor that "Inspector" is a rank,
+and it degrades further on transliterated Hindi. The approach here is **anchor-first**:
+a capitalised word proves nothing, because half a government noting is capitalised.
+What counts is a closed-vocabulary anchor beside it — an honorific, a designation,
+a known surname, an organisation tail, an administrative suffix. No anchor, no
+finding, which is why Layer 2 reports misses rather than noise.
+
+```
+category      labelled  correct  mislab  FP  FP shown  missed
+PERSON              25       25       0   0         0       0
+ORG                 13       13       0   0         0       0
+PLACE               18       18       0   0         0       0
+DESIGNATION         11       10       1   2         0       0
+```
+
+Zero misses, zero surfaced false positives. Median 0.031 ms per document, and the
+whole engine bundle including every gazetteer is **40 KB** — so the original
+spec's "bundled NER model inflates package size by an order of magnitude" risk
+does not arise.
+
+The honest limits: a list cannot generalise to a surname, place or office it has
+never seen, and the lists here are a few hundred entries where a shipping product
+would carry thousands. **Forty documents cannot produce a recall figure for Layer 2**
+— they can only show it is not obviously broken. A real recall number needs a much
+larger corpus, and that remains outstanding.
+
+Six defects the corpus caught in Layer 2 within an hour of it existing, each now a
+named regression test:
+
+| Symptom | Cause |
+|---|---|
+| `PLACE "by the"` | a case-insensitive rule let the capitalised-word capture match lowercase prose |
+| PERSON spanning a paragraph break | `\s+` between anchor and name crossed blank lines |
+| `PERSON "Consultant Neurologist"` | a long designation backtracked to a short one plus a fake surname |
+| `Gomti Nagar` read as a person | "Nagar" is in both the surname and place lists |
+| `Joseph D'Souza` missed | the word pattern required a lowercase letter straight after the capital |
+| `Tehsil Sadar` missed | the org rule only knew type-words that come *last* |
+
+### Government Mode — departmental rules as data
+
+A district office's file-number formats, tender reference structures and internal
+codenames are the values it actually worries about, and no shipped rule can know
+them. So they arrive as a JSON policy file the department writes and holds. Nothing
+is fetched and nothing is uploaded. Worked example: `policies/pwd-lucknow.example.json`.
+
+It closed the last uncovered category. `FILE_NO` scores **8 of 8** with zero false
+positives and zero under-covered spans — where before Government Mode those file
+numbers were caught only incidentally, as an ORG match on the department acronym
+inside them, covering 14% of the span.
+
+**Policy is treated as untrusted input**, because it is written by hand, in a hurry,
+by someone who is not a programmer. Every rule is refused *and named* if it fails
+any of these:
+
+| Refused when | Why |
+|---|---|
+| does not compile | — |
+| matches the empty string | would spin the scan loop forever |
+| nests one unbounded quantifier in another | `(\d+)+` can hang the composer, and a department cannot be expected to reason about backtracking |
+| over 300 characters | — |
+| exceeds 15 ms on ~4 KB of sample office text | a department rule runs on every prompt, so its cost is the user's cost |
+| matches over 400 times in that sample | not a detection, just a highlighter |
+| duplicate id, unknown category, bad severity | — |
+
+A bad rule never takes the others down with it, and problems are printed rather
+than swallowed: **loading zero rules from a file someone wrote and saying nothing
+is the config-file version of silent non-protection.**
+
+Department rules honour the same two-tier cue tiers as the built-in ones, so an
+ambiguous format like a measurement-book number can be declared without becoming
+noise.
+
+### Declared suppressions vs inferred suppressions
+
+The department allow-list is a suppression, and the most dangerous kind: written by
+a department, applied to every prompt, removing findings outright rather than
+demoting them. But it must **not** be held to the same invariant as a cue rule, and
+the report now separates the two:
+
+- **Inferred** — the engine *guessed* a match does not matter. A wrong guess hides
+  something real, so `REAL SILENCED` must be zero.
+- **Declared** — the department *named an exact string*. Removing it is the intended
+  behaviour, not a defect. There is no invariant to violate — but the report still
+  lists exactly what each entry removed, because *intended* is not the same as *free*.
+
+In the example policy, one allow entry removes one real EMAIL finding. That shows
+up in three places on purpose: in the declared-suppression list with what it took,
+in the miss list annotated `removed by the department allow list, not missed`, and
+in a test asserting the allow-list accounts for **exactly** that one miss — so if a
+second value starts disappearing, the suite fails.
+
+Entries under four characters are refused outright: `PWD` would silence every
+finding containing those three letters.
+
+### The storage rule allow-lists shapes, because a name-based ban was bypassable
+
+Worth recording, because the first version of this rule was worthless and looked
+fine. It banned the literal `chrome.storage.local.set` in the engine bundle — and
+the engine's own code aliased the area into a variable first
+(`const store = chrome.storage.local; store.get(...)`), so the literal never
+appeared. The gate passed by never matching, which is the same defect as a
+self-test that only runs on requests it never receives.
+
+The rule now **allow-lists the shapes** in which the engine may touch storage —
+`storage?.local?.get`, `storage.local.get`, `storage.onChanged` — and refuses
+everything else, including destructuring. Any new way of reaching storage fails the
+build until it is justified. All access lives in one small file,
+`src/engine/storage-read.ts`, so that review is cheap, and the bypasses are pinned
+as tests:
+
+```
+const s = chrome.storage.local; s.set(…)        → refused
+const { local } = chrome.storage; local.set(…)  → refused
+chrome.storage.local.remove(…)                  → refused
+chrome.storage.local.get(…)                     → allowed
+```
+
+### One narrow, tested relaxation of the C1 gate
+
+Government Mode needs to **read** a policy from local storage. The blanket
+`chrome.storage` ban in the engine bundle is therefore replaced by named bans on
+the write APIs — `chrome.storage.*.set`, `.remove`, `.clear` — plus
+`chrome.storage.sync`, which would take data off the machine.
+
+Reads pass, writes fail the build. That keeps C2 structural rather than a promise:
+no future edit can start persisting a mapping through the door the rules came in
+by. All three cases are planted-violation tested, and `storage` is now the single
+permitted entry in `manifest.permissions`, with anything else still failing.
+
+### The codename-breadth threshold is a measured choice, not a boundary
+
+`npm run calibrate` exists because the threshold started as a guess. It measures how
+often plausible codenames and ordinary words occur in the validator's own sample and
+in the corpus, and the honest result is that **there is no clean gap**: codenames
+measure exactly `0.00` per KB while common words run continuously from `0.34`
+("dated") to `16.49` ("the"). So the threshold is a coverage decision, and it is
+recorded as one:
+
+```
+0.5/KB   catches 14 of 18 common words tested   <- shipped
+1.0/KB   catches 12 of 18
+2.0/KB   catches  9 of 18
+```
+
+Calibration also found the sample itself was the problem. The first version was a
+dense block of reference numbers, in which `with`, `from` and `that` never appeared
+at all — so a two-character literal matching them looked exactly as innocent as a
+real codename, and the check could only catch the handful of words that happened to
+be present. It is now representative prose at natural frequencies
+(`src/engine/policy/sample-text.ts`).
+
+**The residual limit, which no threshold fixes:** a literal that is common in the
+world but absent from the sample cannot be caught here. The check is a net, not a
+proof — and the direction where being wrong costs *protection* rather than *noise*
+is guarded by the allow-list bounds instead.
+
+### No combination of permitted settings can disable protection
+
+The first version of this claim was much weaker than it looked: it asserted that
+`autoSend` and similar settings are not in the preference shape. That says nobody
+added the obvious footgun, not that the footgun cannot be assembled from the parts
+that *are* allowed.
+
+`test/prefs-cannot-disable.test.ts` tries to assemble it. One attempt succeeded:
+
+> Allow-list matching ran in **both** directions, so a finding was silenced when it
+> appeared *inside* a longer entry. Since the four-character rule is a floor, a whole
+> sentence — or a pasted prompt — sailed past it and silenced every value in it at
+> once.
+
+Two bounds closed it. Matching is now one-way (the entry must be the whole finding or
+appear inside it), and an allow entry has a **ceiling** of 120 characters as well as a
+floor of 4: past that it is a passage, not a value. Both bounds are enforced at
+validation, at write time, and again on read, so a hand-edited preferences blob cannot
+bypass them.
+
+The other lever is safe by construction: `autoRedact` only ever removes the
+*question*, never the protection, so setting every category at once leaves nothing to
+review and everything replaced.
+
+### The corpus is a regression test too
+
+`test/corpus.test.ts` pins what must not quietly get worse: no in-scope miss may
+appear across 132 labelled values, every labelled Aadhaar must be found with zero
+invented ones, no PAN or IFSC false positive may become surfaced, no suppression
+rule may silence a real finding, and no clean document may start interrupting
+anybody beyond the one accepted Luhn collision.
+
+It also asserts that a fractional overlap is never counted as protection. A file
+number like `PWD/LKO/EST/2024/0871` overlaps an ORG finding of `PWD` — three
+characters out of twenty-one. Reporting that as "protected, merely mislabelled"
+would describe an eighteen-character leak as a naming problem, so the scorer has a
+`partial` bucket with a 50% coverage floor and counts anything below it as a miss.
+
+### Severity, and why false positives are cheaper than the spec assumed
+
+Low-severity findings are **substituted but never surfaced**. Because the Privacy
+Twin restores values in the response, a false positive the user never sees costs
+them nothing: the token goes out, the answer comes back, the real value is put
+back. The only expensive false positive is a *surfaced* one. So Cypher surfaces
+conservatively and substitutes generously.
+
+### What Layer 1 can and cannot confirm
+
+- **Aadhaar** — Verhoeff, plus the documented rule that it never begins with 0
+  or 1. Confirmed.
+- **Card** — Luhn. Confirmed.
+- **GSTIN** — mod-36 check character. Confirmed.
+- **PAN** — **no published checksum.** The 10th character is a check digit but
+  the algorithm is not public, so the only structural evidence is the 4th
+  character's documented holder-type code. A PAN-shaped string with an
+  undocumented holder type is kept at lower severity rather than discarded, and
+  PAN therefore carries a structurally higher FP rate than Aadhaar.
+- **IFSC** — no checksum exists. The regex is all the evidence there is.
+
+## The three-tier self-test
+
+Absence of a caught request is not evidence of safety. A shape check only runs on
+a request that arrived, so if a site moves prompts to a transport Cypher does not
+watch, nothing is caught, every check passes *by never running*, and the user sits
+in front of a composer they believe is protected. Silence is therefore tested
+positively (`src/adapters/selftest.ts`):
+
+| Tier | Armed by | Fails when | Catches |
+|---|---|---|---|
+| 1 liveness | page load | no request of any kind passed through the hook | dead patch, page CSP, injection race, a WebSocket transport |
+| 2 coverage | a submit-shaped DOM action | a submit happened but no prompt-bearing request arrived | prompts moved to another endpoint or channel |
+| 3 shape | a claimed request | the body was not a shape the adapter can read | the host redeployed its API |
+
+Tier 1 needs **no submit** — the host's own config calls satisfy it — and tier 2 is
+the only place Cypher still watches the DOM (`src/adapters/submit.ts`), purely to
+arm the check. Any tier failing shows:
+
+> **Cypher isn't confirmed working on this page.**
+
+Not "you're at risk", not "protected". The absence of confirmation, stated
+plainly, so pasting anyway is an informed choice. A warning is **sticky** for the
+page: C5 forbids following a warning with reassurance, so only a reload re-tests.
+
+### Tripwires, and not crying wolf
+
+`WebSocket` and `EventSource` constructors are patched to *observe*, never to
+originate — the gate forbids Cypher opening either.
+
+- A socket **plus a dead hook** escalates tier 1 immediately, with no wait.
+- A socket **while the hook is demonstrably working** does *not* warn. Sites open
+  sockets for presence and telemetry, and a banner that fires on those trains
+  people to ignore it — the C5 failure mode inverted. It instead sharpens tier
+  2's window from 2.5s to 600ms.
+- A prompt-bearing **XHR** warns immediately. That one is proof, not evidence:
+  `responseText` is read-only, so it could not have been restored anyway.
+- **Offline** silence does not warn. A page with no connection makes no requests,
+  so silence says nothing about the hook; tier 1 keeps waiting instead.
+
+### Recognised but uncovered hosts
+
+`warn-only.js` runs on Claude, Gemini, Copilot, DeepSeek, Perplexity and Grok and
+does exactly one thing: says Cypher does not cover this site. An uncovered host is
+a failure, not a clean prompt — staying silent there would be the same false
+all-clear reached by omission.
+
+That bundle asks for access to those sites purely to display a notice, so its
+defence is verifiable minimalism: the gate proves it contains no fetch hook, no
+storage, and none of the engine (`warn-engine` rule). The gate also enforces that
+only `main-world.js` may run in the MAIN world, and that the engine can never be
+declared on an uncovered host.
+
+## The pre-send preview
+
+The original four components contained no human being, while the risk the spec
+ranked highest was false positives and the mitigation offered for it was "severity
+tiers". Tiers reduce noise; only a person can say *that is a drawing number, not a
+PAN* — and only once, if we remember it.
+
+**Every finding starts set to Replace.** Sending a value in the clear takes a
+deliberate click, and the confirm button says what it will do. Each row offers two
+memory options:
+
+- *Never redact this value* — a persisted user allow-list entry, floored at four
+  characters exactly like the department one.
+- *Always redact this category, stop asking* — the **only** way to make the preview
+  quieter.
+
+There is deliberately **no setting that means "stop asking and send in the clear"**.
+Silence can be bought with more protection, never with less; a setting like that
+would let one impatient afternoon disable the product permanently. The preference
+shape is asserted in a test so adding one would have to break it on purpose.
+
+Cancelling, closing, pressing Escape, or clicking away all **withhold the request**.
+An unanswered question is not consent.
+
+Low-severity findings never appear in the dialog at all — they are substituted
+silently, because a false positive nobody sees costs nothing. The reload caveat
+(*"if you reload, earlier replies will show placeholders"*) is shown once and then
+remembered.
+
+`src/ui/preview/decide.ts` holds the two rules that decide all of this, extracted
+from the content script so they are arguable in a test rather than buried in an
+event handler.
+
+### The dialog needs a human timeout, not a fault timeout
+
+The MAIN-world hook withholds a request if the engine goes quiet for four seconds,
+which is right for a dead engine and wrong for someone deciding whether a code is a
+PAN. So the engine sends an interim `awaiting-user` notice and the hook re-arms on a
+five-minute clock. **The timeout moves; it does not disappear** — if nobody ever
+answers, the request is still withheld.
+
+### Two bundles, because the writer must not hold the vault
+
+The preview must **write**: "never redact this value" is a persisted rule. The
+engine bundle must **never** write, because the vault lives there.
+
+So the preview is its own bundle. `preview.js` may write to storage and is forbidden
+from containing the vault, the twin, or a detector. `content.js` holds the vault and
+may only read. Both halves are enforced by name in the CI gate, and both have
+planted-violation tests.
+
+```
+content.js   vault + engine     reads storage,  never writes
+preview.js   dialog + rules     writes storage, never holds the vault
+```
+
+## Two adapters, and what the second one broke
+
+Cypher covers **ChatGPT and Claude**. Writing the second adapter was the point at
+which `SiteAdapter` had to prove it was an abstraction rather than a description of
+ChatGPT. Three of its four hooks transferred unchanged. Two things did not:
+
+**`conversationId` needed the URL.** ChatGPT carries the conversation id in the
+request body; Claude carries it in the URL path. A body-only signature could not
+answer for Claude at all — it would have returned `null` for every turn, handed each
+one a fresh vault, and **silently broken token consistency across a thread**, which
+is exactly the guarantee C6 exists to provide. The signature is now
+`conversationId(body, url?)`, and there is a regression test for it.
+
+**`claimsRequest` was untestable, and therefore wrong.** Both adapters called
+`new URL(url, location.href)` inside a `try` that returned `false` on failure. There
+is no `location` outside a browser, so every `claimsRequest` answered "no" in tests —
+the check that decides whether a prompt-bearing request is recognised at all could
+not be exercised. Fixed in `src/adapters/url.ts`, and it was the Claude tests that
+found it.
+
+Claude's stream shape differs too — delta events rather than cumulative text, in two
+versions (`completion` and `content_block_delta`), and frames that carry an `event:`
+line the synthetic flush frame has to reproduce. All of that fit behind the existing
+`TextTarget` `append`/`whole` modes without changing the interface, and both shapes
+get the same **every-byte-boundary sweep** the ChatGPT stream gets.
+
+## Tradeoffs taken on purpose
+
+These are decisions, not omissions. Each pays a real cost for a real property, and
+the cost is stated so it can be re-argued rather than rediscovered.
+
+### The UI is in-page only. There is no toolbar badge.
+
+**The property bought.** A toolbar badge means `chrome.action`, which a content
+script cannot call — it would have to message the service worker. That opens a
+cross-context channel carrying detection state out of the one context the engine
+lives in, and once such a channel exists, C2's guarantee stops being structural
+and becomes a matter of what we remember not to put on it. Refusing the channel
+outright is enforceable; the gate bans `chrome.runtime.sendMessage` from the
+engine bundle and the ban is unit-tested. The service worker consequently never
+learns that a detection even happened.
+
+**The cost paid.** The warning lives in the page, so it is only visible while that
+page is. **A user who submits and immediately switches tabs will not see it.** They
+come back to a conversation that was never protected and to a banner they have to
+notice after the fact. For a civil servant firing off a prompt and moving straight
+to another window, that is a genuine miss — the warning is correct, timely, and
+unseen.
+
+**Why the trade still stands.** The badge would not have solved that case either:
+a badge is a four-state affordance at best (grey / green / amber / red), and a
+green-when-fine badge is precisely the persistent all-clear C5 forbids. A badge
+restricted to warning-only would be a red dot with no explanation, which sends the
+user hunting for a reason. So the honest options were an in-page explanation the
+user might miss, or a cross-context channel plus an affordance that pushes toward
+reassurance. We took the first.
+
+**What would change the decision.** A `chrome.notifications` warning, or a
+warning-only badge set from the service worker by a message carrying a single
+enum and nothing else — no counts, no categories, no hostname — with the gate
+narrowed to permit exactly that shape and a planted-violation test proving
+anything richer fails the build. That is a defensible future relaxation. It is not
+in M3 because "a channel that only ever carries one enum" is a promise, and the
+current ban is a proof.
+
+## Verifying it yourself
+
+**G1 — the round trip.** Paste a prompt containing a checksum-valid Aadhaar
+number and an email into ChatGPT. In devtools → Network, the request body to
+`/backend-api/conversation` must contain only `[AADHAAR_1]` / `[EMAIL_1]`. The
+rendered answer must contain the real values, and so must the **Copy** button's
+output. Unit-level coverage: `test/roundtrip.test.ts`.
+
+**G2 — no egress.** With devtools open across every extension context, run a full
+detection cycle: zero network entries originate from Cypher. Then
+`npm run ci:no-egress` on the built bundle.
+
+**Signal coverage.** `test/signal-coverage.test.ts` types the verdict table as
+`Record<Signal, Verdict>`, so adding a signal fails to compile until someone
+decides whether it warns. It also reads `src/interceptor/main-world.ts` and
+asserts that **every bail-out on a claimed request is preceded by a signal** —
+re-introducing the M1 defect (a silent fall-through to `nativeFetch`) fails that
+test by name. A prompt-bearing XHR is asserted to warn at least as strongly as a
+fetch shape failure, and to stay warned after a later success.
+
+**The self-test's own negative tests.** `test/selftest.test.ts` drives a fake
+clock and asserts each tier fires on its own failure, that the socket tripwire
+escalates with zero elapsed time, that a socket alone does *not* warn while the
+hook works, and — the property the shape check alone could not provide — that a
+healthy run finding nothing (`confirmed: true`) is distinguishable from a run
+where the hook was never in the path (`confirmed: false`), even though both end
+with zero findings and an empty screen.
+
+**Stream correctness.** `test/stream.test.ts` replays a token-bearing SSE
+response split at **every single byte boundary**, one character at a time, and in
+one chunk, asserting the assembled text is identical each way. It also asserts
+every emitted frame is still parseable JSON when a restored value contains
+quotes, backslashes and newlines.
+
+## Known gaps
+
+- **Submit detection is heuristic.** Any Enter in any composer, any click on
+  anything send-shaped. Deliberately tolerant: a missed submit weakens a check,
+  while a spurious one only shortens a timer a real request then satisfies.
+- **XHR is detected, not rewritten.** `responseText` is read-only, so restoration
+  is impossible on that path. A claimed XHR raises the `uninspectable` warning
+  immediately and permanently — a stronger verdict than a tier-3 shape failure,
+  because it can never be satisfied later.
+- **The MAIN-world script runs in the page's own context**, so the plaintext and
+  this request's mapping are reachable by page script. That adds no exposure —
+  the page composed the prompt and every original value is in the composer the
+  user typed it into. Cypher's guarantee is that the provider's *server* never
+  receives the identifiers; it is not a defence against hostile script already
+  running on the AI host.
+- **A reload loses restoration.** The provider stored tokens, and the mapping
+  died with the page, so old turns read `[PERSON_1]`. The user must be warned
+  up-front; that warning is M2's job.

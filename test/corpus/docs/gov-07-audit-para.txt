@@ -1,0 +1,9 @@
+AUDIT PARA — irregular award of work
+
+During test check of vouchers of «ORG:PWD Division II» it was noticed that work order
+number 789012345675 was issued before technical sanction was obtained.
+
+The contractor, «ORG:Shreeji Constructions», holds GSTIN «GSTIN:09AACCH7409E1ZO» and
+was paid Rs. 18,74,500 against running bill 3 without recording measurements.
+
+The matter is reported for the information of the «DESIGNATION:Principal Accountant General».

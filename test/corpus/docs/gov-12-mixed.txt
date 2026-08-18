@@ -1,0 +1,12 @@
+LETTER — verification of contractor credentials
+
+The firm «ORG:Ganga Infra Works», proprietor «PERSON:Devendra Singh», has applied for
+enlistment in class B. Documents furnished:
+
+  PAN «PAN:AABCU9603R»
+  GSTIN «GSTIN:07AABCU9603R1ZP»
+  Bank «ORG:HDFC Bank», IFSC «IFSC:HDFC0000123»
+  Aadhaar of proprietor «AADHAAR:678901234560»
+  Email «EMAIL:ganga.infra@gmail.com», phone «PHONE:9988776655»
+
+Enlistment number allotted: 901234567890. Registration fee receipt 123456789012 enclosed.

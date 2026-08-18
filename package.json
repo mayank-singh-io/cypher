@@ -1,0 +1,25 @@
+{
+  "name": "cypher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "On-device redaction before prompts reach cloud AI tools.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "ci:no-egress": "node scripts/ci-no-egress.mjs",
+    "verify": "npm run typecheck && npm run test && npm run build && npm run ci:no-egress",
+    "bench": "node scripts/bench.mjs",
+    "corpus": "node scripts/corpus-report.mjs",
+    "calibrate": "node scripts/calibrate-terms.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.287",
+    "@types/node": "^22.20.1",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

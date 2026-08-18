@@ -1,0 +1,6 @@
+LABORATORY WORKLIST
+
+Sample barcodes received this shift: 234567890125, 345678901239, 456789012342.
+Analyser serial MOTOR1200H, calibration lot PUMP0A12B34.
+Reagent pack 9812345670 opened at 08:15 and is valid for seven days.
+Quality control chart reviewed; no shift or trend noted.

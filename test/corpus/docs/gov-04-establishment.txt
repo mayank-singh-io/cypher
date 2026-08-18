@@ -1,0 +1,9 @@
+ESTABLISHMENT SECTION — pay fixation particulars
+
+Employee: «PERSON:Ram Prasad Yadav», «DESIGNATION:Tehsildar», «ORG:Tehsil Malihabad»
+Aadhaar: «AADHAAR:345678901238»
+PAN: «PAN:AACCH7409E»
+Bank: «ORG:Punjab National Bank», IFSC «IFSC:PUNB0123456», account 4021560093
+
+Increment due 01.07.2026. Challan number 234567890125 has been verified against the
+treasury schedule and found in order.

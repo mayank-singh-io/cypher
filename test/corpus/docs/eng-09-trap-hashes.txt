@@ -1,0 +1,10 @@
+BUILD LOG EXTRACT
+
+Artefact fingerprints for the release candidate:
+  core       234567890125
+  adapters   345678901239
+  ui         456789012342
+Toolchain identifier MOTOR1200H, cache key PUMP0A12B34.
+Runner label NHAIB2019C, image digest sha256 truncated in this log for brevity.
+
+Build completed in 3m 12s with no warnings.

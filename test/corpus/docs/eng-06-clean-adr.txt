@@ -1,0 +1,10 @@
+ARCHITECTURE DECISION RECORD — queue choice
+
+Context: we need at-least-once delivery with ordering per key and a retention window of
+seven days. Two candidates were considered.
+
+Decision: adopt the managed option, accepting a higher per-message cost in exchange for
+not operating a broker ourselves. The team is three people and none of us wants to be
+paged for disk pressure on a broker at 3am.
+
+Consequences: vendor coupling in the consumer library, mitigated behind an interface.

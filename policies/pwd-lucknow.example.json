@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "department": "PWD Division II, Lucknow",
+
+  "_comment": [
+    "A worked example of Government Mode. A department writes this file, keeps it",
+    "on its own machines, and loads it into the extension. Nothing here is fetched",
+    "and nothing here is uploaded.",
+    "",
+    "Every field is validated on load and every rejection is reported by name. A",
+    "rule that does not compile, matches the empty string, nests one unbounded",
+    "quantifier inside another, matches a large share of ordinary office text, or",
+    "takes too long on a sample document is refused and named -- because a rule",
+    "silently dropped leaves someone believing they are covered by a rule that is",
+    "not running."
+  ],
+
+  "rules": [
+    {
+      "id": "up-govt-file-number",
+      "category": "FILE_NO",
+      "severity": "high",
+      "pattern": "\\b[A-Z]{2,5}/[A-Z]{2,4}/[A-Z]{2,5}/\\d{4}/\\d{3,5}\\b",
+      "description": "Departmental file and reference numbers: PWD/LKO/EST/2024/0871, DM/LKO/RTI/2026/0442."
+    },
+    {
+      "id": "tender-reference",
+      "category": "FILE_NO",
+      "severity": "high",
+      "pattern": "\\bNIT[-/ ]?\\d{4}[-/]\\d{2,4}\\b",
+      "ignoreCase": true,
+      "description": "Notice-inviting-tender references."
+    },
+    {
+      "id": "measurement-book",
+      "category": "FILE_NO",
+      "severity": "medium",
+      "pattern": "\\bMB[-/ ]?\\d{3,6}\\b",
+      "description": "Measurement book numbers. Ambiguous on its own, so it requires a nearby cue.",
+      "context": {
+        "pattern": "measurement|MB no|running bill|abstract",
+        "window": 100,
+        "distant": "medium",
+        "absent": "low"
+      }
+    }
+  ],
+
+  "terms": [
+    {
+      "id": "codename-riverfront",
+      "category": "ORG",
+      "severity": "high",
+      "literal": "Project Gomti Riverfront Phase III",
+      "description_note": "Internal codenames are exactly what no shipped rule can know.",
+      "ignoreCase": true
+    }
+  ],
+
+  "allow": [
+    "ee.div2.lko@nic.in"
+  ],
+
+  "_allow_comment": [
+    "The allow list is a SUPPRESSION rule, and the most dangerous kind: written by",
+    "a department, applied to every prompt, and it removes findings outright rather",
+    "than demoting them.",
+    "",
+    "It is therefore a DECLARED suppression -- the department named this exact",
+    "string, so silencing it is the intended behaviour rather than a defect. The",
+    "corpus report still lists every real finding it removed, so the consequence of",
+    "an entry is visible when it is added rather than discovered later.",
+    "",
+    "Entries under four characters are refused: \"PWD\" would silence every finding",
+    "containing those three letters."
+  ]
+}

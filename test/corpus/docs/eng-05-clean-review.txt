@@ -1,0 +1,9 @@
+Review comments on the pull request
+
+The retry wrapper swallows the original error, so a permanent failure is indistinguishable
+from a transient one in the logs. Please rethrow after the final attempt.
+
+The cache key omits the tenant identifier, which will leak results across tenants once
+this ships to more than one customer. That is the only blocking comment.
+
+Everything else reads well.

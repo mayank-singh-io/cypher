@@ -1,0 +1,8 @@
+WARD PROTOCOL — handover
+
+Every handover will state, for each patient, the working diagnosis, the current
+antibiotic and its day of therapy, outstanding investigations, and the escalation plan
+for the night. Handover is to be completed at the bedside wherever the patient is
+awake and willing.
+
+Nursing staff will countersign the handover sheet.

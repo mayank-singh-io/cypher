@@ -1,0 +1,9 @@
+OUT PATIENT NOTE
+
+Patient: «PERSON:Kamla Bai», 62/F, «PLACE:Sitapur Road»
+Aadhaar «AADHAAR:789012345674», contact «PHONE:9445566778»
+Registration 234567890125, visit 4 of 2026.
+
+Complaint of exertional breathlessness for three weeks. On examination pedal oedema
+present. Advised echocardiography and review with «DESIGNATION:Cardiology consultant».
+Reports may be emailed to «EMAIL:records@kgmu.ac.in».

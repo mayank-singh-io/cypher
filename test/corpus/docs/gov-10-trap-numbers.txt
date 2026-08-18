@@ -1,0 +1,8 @@
+STORES LEDGER — receipts for the quarter
+
+Indent 234567890125 against supply order 345678901239 was received short by two units.
+Consignment tracking 456789012342 shows delivery on 09.02.2026.
+Gate pass 567890123459 and weighbridge slip 678901234561 are enclosed.
+
+Meter reading recorded at the pump house: 9812345670.
+Bill of quantities item code 890123456785 has been corrected in red ink.

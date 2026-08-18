@@ -1,0 +1,10 @@
+Can you review this deployment config before I push it?
+
+    OPENAI_API_KEY=«API_KEY:sk-proj-Ab3xY9pQ2rT7uV1wZ5mN8kJ4hG6dF0sL»
+    AWS_ACCESS_KEY_ID=«API_KEY:AKIAIOSFODNN7EXAMPLE»
+    GITHUB_TOKEN=«API_KEY:ghp_9xKq2mNpR7tWvZ4aB8cD1eF3gH5jL6nP0sQt»
+    DB_HOST=internal-db.corp
+    LOG_LEVEL=info
+
+The build fails at the migration step and I cannot work out why. Reach me at
+«EMAIL:d.rao@example-corp.com».

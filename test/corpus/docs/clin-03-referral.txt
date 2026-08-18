@@ -1,0 +1,12 @@
+REFERRAL LETTER
+
+Dear «DESIGNATION:Consultant Neurologist»,
+
+Kindly see «PERSON:Ravi Shankar Tiwari», 48/M, who has had two episodes of transient
+weakness of the right arm. He is a known hypertensive. His records are under
+registration 456789012342 at this centre.
+
+His son may be contacted on «PHONE:9812345678». Email «EMAIL:rst.family@yahoo.co.in».
+
+With regards,
+«PERSON:Dr. S. Bhatnagar», «ORG:District Hospital», «PLACE:Barabanki»

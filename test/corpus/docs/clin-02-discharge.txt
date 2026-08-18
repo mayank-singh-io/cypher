@@ -1,0 +1,9 @@
+DISCHARGE SUMMARY
+
+Name: «PERSON:Iqbal Ahmad»    UHID 345678901239
+Aadhaar: «AADHAAR:890123456784»
+Referred by: «PERSON:Dr. Meena Rao», «ORG:Balrampur Hospital», «PLACE:Lucknow»
+
+Admitted with lower respiratory tract infection, treated with intravenous antibiotics,
+afebrile for 48 hours prior to discharge. Advised review after one week.
+Insurance claim raised against policy 6011111111111117.

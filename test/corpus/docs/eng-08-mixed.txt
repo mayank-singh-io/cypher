@@ -1,0 +1,9 @@
+Support escalation from the field office
+
+The clerk at «PLACE:Barabanki» reports that the pension portal rejects Aadhaar
+«AADHAAR:374859602130» with a checksum error, although the same number is accepted by
+the treasury system. Her contact is «PHONE:9334455667», «EMAIL:clerk.brk@nic.in».
+
+For comparison, «AADHAAR:465928371047» is accepted by both systems.
+The rejected transaction reference is 789012345675.
+Service desk ticket DRAWG0871F has been raised with the vendor.

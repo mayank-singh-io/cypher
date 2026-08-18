@@ -1,0 +1,10 @@
+CONSOLIDATED VERIFICATION STATEMENT — «FILE_NO:DM/LKO/VER/2026/0912»
+
+Sl. Name                        Aadhaar              PAN           Mobile
+1.  «PERSON:Ashok Kumar Singh»   «AADHAAR:591762830410»  «PAN:AAACC1206D»  «PHONE:9876501234»
+2.  «PERSON:Fatima Begum»        «AADHAAR:617283940500»  «PAN:ABCPE1234F»  «PHONE:8901234567»
+3.  «PERSON:Joseph D'Souza»      «AADHAAR:748392016573»  —             «PHONE:7012345678»
+4.  «PERSON:Lakshmi Narayanan»   «AADHAAR:859203741681»  «PAN:ADEPS4521K»  «PHONE:9123409876»
+
+Verified by «PERSON:Naib Tehsildar Pandey», «ORG:Tehsil Sadar», «PLACE:Lucknow».
+Batch reference 890123456785 forwarded to the treasury.
