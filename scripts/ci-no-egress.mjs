@@ -12,7 +12,7 @@
  */
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { scanManifest, scanSource } from './egress-rules.mjs';
+import { scanHtml, scanManifest, scanSource } from './egress-rules.mjs';
 
 const OUT = 'dist';
 const failures = [];
@@ -26,6 +26,12 @@ if (files.length === 0) {
 for (const file of files) {
   failures.push(...scanSource(file, await readFile(join(OUT, file), 'utf8')));
 }
+
+// HTML too, since the dashboard shipped. A stylesheet link is egress.
+const pages = (await readdir(OUT)).filter((f) => f.endsWith('.html'));
+for (const file of pages) {
+  failures.push(...scanHtml(file, await readFile(join(OUT, file), 'utf8')));
+}
 failures.push(...scanManifest(JSON.parse(await readFile(join(OUT, 'manifest.json'), 'utf8'))));
 
 if (failures.length > 0) {
@@ -35,4 +41,6 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`ci:no-egress OK -- ${files.length} bundles and the manifest are egress-free`);
+console.log(
+  `ci:no-egress OK -- ${files.length} bundles, ${pages.length} page(s) and the manifest are egress-free`,
+);

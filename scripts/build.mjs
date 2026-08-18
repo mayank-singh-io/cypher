@@ -40,6 +40,22 @@ await build({
   format: 'iife',
 });
 
+// The stats bundle: counts only. Writes to storage, never holds the vault.
+await build({
+  ...common,
+  entryPoints: { stats: 'src/content/stats.ts' },
+  outdir: OUT,
+  format: 'iife',
+});
+
+// The dashboard page script. An extension page, not a content script.
+await build({
+  ...common,
+  entryPoints: { dashboard: 'src/dashboard/main.ts' },
+  outdir: OUT,
+  format: 'iife',
+});
+
 // Warn-only bundle for recognised hosts we do not cover. No hook, no engine.
 await build({
   ...common,

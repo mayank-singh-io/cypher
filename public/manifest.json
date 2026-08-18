@@ -47,6 +47,19 @@
         "https://claude.ai/*"
       ],
       "js": [
+        "stats.js"
+      ],
+      "world": "ISOLATED",
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*"
+      ],
+      "js": [
         "main-world.js"
       ],
       "world": "MAIN",

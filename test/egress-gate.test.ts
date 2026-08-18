@@ -1,8 +1,11 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+// Kept on one line: the directive has to sit immediately above the line TypeScript
+// reports, which for a multi-line import is the `from` clause, not the first line.
+// eslint-disable-next-line
 // @ts-expect-error -- plain .mjs rule set, deliberately shared with the CLI.
-import { CONTEXT_BANS, GLOBAL_BANS, scanManifest, scanSource } from '../scripts/egress-rules.mjs';
+import { CONTEXT_BANS, GLOBAL_BANS, HTML_BANS, scanHtml, scanManifest, scanSource } from '../scripts/egress-rules.mjs';
 
 /**
  * A gate that has never been shown to fail is not evidence of anything.
@@ -42,6 +45,14 @@ const PLANTED: Record<string, { file: string; source: string }> = {
   'sw-fetch': { file: 'background.js', source: 'fetch(u);' },
   'sw-xhr': { file: 'background.js', source: 'new XMLHttpRequest();' },
   'own-socket': { file: 'main-world.js', source: 'const s = new WebSocket(u);' },
+  'stats-fetch': { file: 'stats.js', source: 'fetch(u);' },
+  'stats-xhr': { file: 'stats.js', source: 'new XMLHttpRequest();' },
+  'stats-sync': { file: 'stats.js', source: 'chrome.storage.sync.get("rollup");' },
+  'stats-vault': { file: 'stats.js', source: 'const t = conv.tokenFor(v, c);' },
+  'dash-fetch': { file: 'dashboard.js', source: 'fetch(u);' },
+  'dash-xhr': { file: 'dashboard.js', source: 'new XMLHttpRequest();' },
+  'dash-sync': { file: 'dashboard.js', source: 'chrome.storage.sync.get("rollup");' },
+  'dash-vault': { file: 'dashboard.js', source: 'const m = v.reverseMap();' },
   'preview-fetch': { file: 'preview.js', source: 'fetch(u);' },
   'preview-xhr': { file: 'preview.js', source: 'new XMLHttpRequest();' },
   'preview-sync': { file: 'preview.js', source: 'chrome.storage.sync.get("prefs");' },
@@ -74,6 +85,22 @@ describe('C1 gate — every rule has teeth', () => {
     expect(scanSource('content.js', 'const x = 1; console.info(x);')).toEqual([]);
   });
 
+  it('permits an XML namespace URI, which is an identifier and not a destination', () => {
+    // createElementNS needs it, nothing ever dereferences it.
+    expect(scanSource('dashboard.js', 'const SVG = "http://www.w3.org/2000/svg";')).toEqual([]);
+  });
+
+  it('still refuses a real URL that merely starts like one', () => {
+    // Allow-listed by exact match, so this is not a prefix escape hatch.
+    for (const sneaky of [
+      'const u = "http://www.w3.org/2000/svg/../../collect";',
+      'const u = "https://www.w3.org/2000/svg";',
+      'const u = "http://www.w3.org/2000/svg.evil.example";',
+    ]) {
+      expect(scanSource('dashboard.js', sneaky), sneaky).not.toEqual([]);
+    }
+  });
+
   it('permits a storage WRITE in the preview bundle, which owns the user rules', () => {
     // The asymmetry is the whole design: the writer never holds the vault.
     expect(scanSource('preview.js', 'await chrome.storage.local.set({ prefs: p });')).toEqual([]);
@@ -100,6 +127,63 @@ describe('C1 gate — every rule has teeth', () => {
     ]) {
       expect(scanSource('content.js', bypass), bypass).not.toEqual([]);
     }
+  });
+});
+
+describe('C1 gate — HTML rules', () => {
+  /**
+   * The hole the dashboard exposed: the gate scanned .js and the manifest, and
+   * shipped HTML would have passed every rule by never being looked at. The
+   * reference design names a webfont, so this is the exact mistake that was one
+   * copied line away.
+   */
+  const PLANTED_HTML: Record<string, string> = {
+    'html-absolute-url': '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">',
+    'html-protocol-relative': '<script src="//cdn.example.com/chart.js"></script>',
+    'html-inline-script': '<script>document.title = "x";</script>',
+    'html-import-map': '<script type="importmap">{"imports":{}}</script>',
+  };
+
+  it('covers every declared HTML rule with a planted violation', () => {
+    expect(Object.keys(PLANTED_HTML).sort()).toEqual(
+      (HTML_BANS as Ban[]).map((b) => b.id).sort(),
+    );
+  });
+
+  for (const ban of HTML_BANS as Ban[]) {
+    it(`trips on ${ban.id}`, () => {
+      const hits = scanHtml('dashboard.html', PLANTED_HTML[ban.id]!) as string[];
+      expect(hits.join('\n'), `${ban.id} was not caught`).toContain(ban.why);
+    });
+  }
+
+  it('does not flag a comment that merely mentions a hazard', () => {
+    // Regression: the dashboard's own comment explaining that inline script is
+    // CSP-blocked was itself reported as inline script, because the scan ran
+    // across the comment into the real closing tag further down the file.
+    const page =
+      '<!DOCTYPE html><html><head>' +
+      '<!-- inline <script> is blocked by the extension CSP, and a ' +
+      '<link href="https://fonts.googleapis.com/x"> would be egress -->' +
+      '</head><body><script src="dashboard.js"></script></body></html>';
+    expect(scanHtml('dashboard.html', page)).toEqual([]);
+  });
+
+  it('accepts a page with only local resources', () => {
+    const page =
+      '<!DOCTYPE html><html><head><style>body{color:#fff}</style></head>' +
+      '<body><div id="x"></div><script src="dashboard.js"></script></body></html>';
+    expect(scanHtml('dashboard.html', page)).toEqual([]);
+  });
+
+  it('accepts the shipped dashboard page, when it has been built', async () => {
+    let page: string;
+    try {
+      page = await readFile(join('dist', 'dashboard.html'), 'utf8');
+    } catch {
+      return; // not built in this run; the CLI covers it in npm run verify
+    }
+    expect(scanHtml('dashboard.html', page)).toEqual([]);
   });
 });
 
@@ -200,6 +284,7 @@ describe('C1 gate — content script placement', () => {
         content_scripts: [
           { matches: COVERED, js: ['content.js'], world: 'ISOLATED' },
           { matches: COVERED, js: ['preview.js'], world: 'ISOLATED' },
+          { matches: COVERED, js: ['stats.js'], world: 'ISOLATED' },
           { matches: COVERED, js: ['main-world.js'], world: 'MAIN' },
           { matches: UNCOVERED, js: ['warn-only.js'], world: 'ISOLATED' },
         ],

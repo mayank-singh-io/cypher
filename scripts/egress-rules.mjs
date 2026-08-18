@@ -5,9 +5,25 @@
  * rule here has a planted-violation test in test/egress-gate.test.ts.
  */
 
+/**
+ * URLs that are identifiers rather than destinations.
+ *
+ * An XML namespace URI is required by document.createElementNS and is never
+ * dereferenced by anything -- no browser fetches it, and there is no code path in
+ * which it becomes a request. It is allow-listed by EXACT match rather than by
+ * prefix, so a real URL that merely begins with it is still refused.
+ */
+const URL_IDENTIFIERS = new Set([
+  'http://www.w3.org/2000/svg',
+  'http://www.w3.org/1999/xhtml',
+]);
+
+const absoluteUrlViolations = (source) =>
+  [...(source.match(/https?:\/\/[^\s'"`)<>]+/g) ?? [])].filter((u) => !URL_IDENTIFIERS.has(u));
+
 /** Forbidden everywhere in the shipped JavaScript. */
 export const GLOBAL_BANS = [
-  { id: 'absolute-url', re: /https?:\/\/[^\s'"`)]+/g, why: 'absolute URL literal (nothing is fetched at runtime)' },
+  { id: 'absolute-url', fn: absoluteUrlViolations, why: 'absolute URL literal (nothing is fetched at runtime)' },
   { id: 'send-beacon', re: /navigator\s*\.\s*sendBeacon/g, why: 'sendBeacon' },
   { id: 'event-source', re: /new\s+EventSource/g, why: 'EventSource' },
   { id: 'import-scripts', re: /importScripts\s*\(/g, why: 'importScripts (remote code)' },
@@ -65,6 +81,28 @@ export const CONTEXT_BANS = {
     { id: 'preview-sync', re: /chrome\s*\.\s*storage\s*\.\s*sync\b/g, why: 'chrome.storage.sync, which leaves the machine (C1)' },
     { id: 'preview-vault', re: /\btokenFor\b|\breverseMap\b|\bclass Vault\b|\bsubstitute\s*\(/g, why: 'the vault or the twin leaked into the writable bundle (C2)' },
   ],
+  /**
+   * The stats bundle. Writes counts to storage, which is its job, and must never
+   * hold the vault or the twin -- the same trade that makes the preview bundle's
+   * write permission safe.
+   */
+  'stats.js': [
+    { id: 'stats-fetch', re: /\bfetch\s*\(/g, why: 'fetch in the stats bundle' },
+    { id: 'stats-xhr', re: /\bXMLHttpRequest\b/g, why: 'XHR in the stats bundle' },
+    { id: 'stats-sync', re: /chrome\s*\.\s*storage\s*\.\s*sync\b/g, why: 'chrome.storage.sync, which leaves the machine (C1)' },
+    { id: 'stats-vault', re: /\btokenFor\b|\breverseMap\b|\bclass Vault\b|\bsubstitute\s*\(/g, why: 'the vault or the twin leaked into the stats bundle (C2)' },
+  ],
+  /**
+   * The dashboard page. Reads and writes counts, and has no business fetching
+   * anything: a department receives this data because a human exported it, not
+   * because the page posted it somewhere.
+   */
+  'dashboard.js': [
+    { id: 'dash-fetch', re: /\bfetch\s*\(/g, why: 'fetch in the dashboard' },
+    { id: 'dash-xhr', re: /\bXMLHttpRequest\b/g, why: 'XHR in the dashboard' },
+    { id: 'dash-sync', re: /chrome\s*\.\s*storage\s*\.\s*sync\b/g, why: 'chrome.storage.sync, which leaves the machine (C1)' },
+    { id: 'dash-vault', re: /\btokenFor\b|\breverseMap\b|\bclass Vault\b/g, why: 'the vault leaked into the dashboard (C2)' },
+  ],
   // The warn-only bundle runs on hosts we do NOT cover, so the user grants it
   // access to those sites purely to be told we are not watching. Its whole
   // defence is verifiable minimalism: no hook, no engine, no vault, no storage.
@@ -80,6 +118,7 @@ export const CONTEXT_BANS = {
 export const COVERED_BUNDLES = {
   'content.js': 'ISOLATED',
   'preview.js': 'ISOLATED',
+  'stats.js': 'ISOLATED',
   'main-world.js': 'MAIN',
 };
 
@@ -152,6 +191,43 @@ export function scanSource(file, source) {
       out.push(`${file}: ${ban.why} -> ${[...new Set(hits)].slice(0, 3).join(', ')}`);
     }
     if (ban.re) ban.re.lastIndex = 0;
+  }
+  return out;
+}
+
+/**
+ * HTML rules.
+ *
+ * Added with the dashboard, because until then the extension shipped no HTML and
+ * the gate scanned none. That was a real hole rather than a theoretical one: the
+ * visual reference for this page names Inter, and a single
+ * `<link href="https://fonts.googleapis.com/...">` would have been the product's
+ * first network request, introduced by a stylesheet, in the one file none of the
+ * rules above could see. A check that cannot look at a file class is not a check
+ * for that file class.
+ */
+export const HTML_BANS = [
+  { id: 'html-absolute-url', re: /(?:src|href)\s*=\s*["']https?:\/\/[^"']*/gi, why: 'external resource in HTML (C1)' },
+  { id: 'html-protocol-relative', re: /(?:src|href)\s*=\s*["']\/\/[^"']*/gi, why: 'protocol-relative resource in HTML (C1)' },
+  { id: 'html-inline-script', re: /<script(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/gi, why: 'inline script (blocked by the extension CSP anyway, so it would silently not run)' },
+  { id: 'html-import-map', re: /<script[^>]*type\s*=\s*["']importmap/gi, why: 'import map in HTML' },
+];
+
+/** @returns {string[]} one line per violation, empty when clean. */
+export function scanHtml(file, source) {
+  // Comments are stripped first. The initial version of this scan did not, and the
+  // dashboard's own comment -- which explains that inline <script> is blocked by
+  // the extension CSP -- was matched as an inline script, because the regex ran
+  // from the word inside the comment to the real closing tag much later in the
+  // file. A rule that flags a sentence about a hazard as the hazard is worse than
+  // no rule: it trains whoever sees the failure to stop reading the output.
+  const live = source.replace(/<!--[\s\S]*?-->/g, '');
+
+  const out = [];
+  for (const { re, why } of HTML_BANS) {
+    re.lastIndex = 0;
+    const hits = live.match(re);
+    if (hits) out.push(`${file}: ${why} -> ${[...new Set(hits)].slice(0, 2).join(', ')}`);
   }
   return out;
 }

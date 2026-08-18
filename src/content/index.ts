@@ -9,6 +9,7 @@ import {
   watchPolicy,
 } from '../engine/index.js';
 import { DEFAULT_PREFS, readPrefs, watchPrefs, type UserPrefs } from '../engine/prefs/read.js';
+import { localDate, type StatsDelta } from '../engine/stats/types.js';
 import type { Detector, Finding } from '../engine/types.js';
 import { substitute } from '../engine/twin/substitute.js';
 import { Vault } from '../engine/twin/vault.js';
@@ -16,6 +17,7 @@ import { BRIDGE, type Envelope, type ToIsolated, type ToMain } from '../intercep
 import { trace, traceFault } from '../trace.js';
 import { Banner } from '../ui/banner.js';
 import { applyDecision, selectReviewable, sentAsTyped } from '../ui/preview/decide.js';
+import { postStats } from '../ui/stats/protocol.js';
 import {
   post,
   read as readPreview,
@@ -164,13 +166,38 @@ import {
     });
   }
 
+  // ---- counting --------------------------------------------------------------
+
+  /**
+   * Hand the stats bundle a day's worth of counts.
+   *
+   * The date is computed here and nothing finer is ever produced, so a time of day
+   * does not exist anywhere to be persisted by accident. Categories and severities
+   * only -- no values, and no hostname, even though this code obviously knows one.
+   */
+  function record(replaced: Finding[], exposed: Finding[], withheld: boolean): void {
+    postStats({
+      kind: 'record',
+      delta: {
+        date: localDate(new Date()),
+        replaced: replaced.map((f) => ({ category: f.category, severity: f.severity })),
+        sentAsTyped: exposed.map((f) => f.category),
+        withheld,
+      } satisfies StatsDelta,
+    });
+  }
+
   // ---- sanitisation ----------------------------------------------------------
 
   /**
    * Ask the user about the findings worth asking about, and return what should be
    * substituted -- or null to withhold the request entirely.
    */
+  /** What the user chose to expose in the current prompt, for the counts. */
+  let lastExposed: Finding[] = [];
+
   async function decide(text: string, findings: Finding[]): Promise<Finding[] | null> {
+    lastExposed = [];
     const reviewable = selectReviewable(findings, prefs);
     if (reviewable.length === 0) {
       trace('nothing to review, substituting silently', { findings: findings.length });
@@ -211,6 +238,7 @@ import {
         exposed.map((f) => f.category),
       );
     }
+    lastExposed = exposed;
     return applyDecision(findings, reviewable, wanted);
   }
 
@@ -228,6 +256,9 @@ import {
       });
       const approved = await decide(text, findings);
       if (approved === null) {
+        // A withheld request is counted as withheld and nothing else: it has no
+        // findings to attribute, which is the point of withholding it.
+        record([], [], true);
         reply({ kind: 'unavailable', id: msg.id, reason: 'the send was cancelled' });
         return;
       }
@@ -235,6 +266,7 @@ import {
       outTexts.push(result.sanitized);
       reverse = result.reverse;
       surfaced += result.surfaced.length;
+      record(result.applied, lastExposed, false);
     }
 
     trace('sanitised, handing the body back', { tokens: Object.keys(reverse).length });

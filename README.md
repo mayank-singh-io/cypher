@@ -49,12 +49,13 @@ unproven until someone repeats the payload inspection on claude.ai.
 | M5 — Layer 2 (gazetteer + designation triggers) | **done** |
 | M6 — Government Mode policy files | **done** |
 | M7 — Claude adapter | **done** |
+| Dashboard — aggregate-only, local, manual export | **done** |
 
 ## Run it
 
 ```sh
 npm install
-npm run verify     # typecheck + 237 tests + build + C1 gate
+npm run verify     # typecheck + 270 tests + build + C1 gate
 npm run corpus     # G3 detection report over the 40-document corpus
 npm run calibrate  # measured basis for the codename-breadth threshold
 npm run bench      # Layer 1 latency by input size
@@ -311,6 +312,31 @@ second value starts disappearing, the suite fails.
 Entries under four characters are refused outright: `PWD` would silence every
 finding containing those three letters.
 
+### The gate had never scanned HTML, because we had never shipped any
+
+Worth recording as the fourth instance of the same defect class. `ci-no-egress`
+scanned `dist/*.js` and the manifest. The dashboard is the first HTML the extension
+ships, and the reference design names Inter — so a single
+`<link href="https://fonts.googleapis.com/…">` would have been the product's first
+network request, introduced by a stylesheet, in the one file class no rule could
+see. A check that cannot look at a file class is not a check for that file class.
+
+The gate now scans HTML for external and protocol-relative resources, inline
+`<script>`, and import maps, each with a planted violation.
+
+Two of my own bugs surfaced while wiring it up, both instructive:
+
+- **`dashboard.js` legitimately contains `http://www.w3.org/2000/svg`.** An XML
+  namespace URI is an identifier that nothing dereferences. It is now allow-listed
+  by **exact match**, and tests assert that `https://…/svg`,
+  `http://www.w3.org/2000/svg.evil.example` and a path traversal off it are all
+  still refused — a prefix allowance would have been an escape hatch.
+- **The inline-script rule flagged the page's own comment**, which explains that
+  inline script is CSP-blocked: the regex ran from the word inside the comment to
+  the real closing tag far below. Comments are stripped before scanning now. A rule
+  that flags a sentence *about* a hazard as the hazard is worse than no rule,
+  because it teaches whoever sees the failure to stop reading the output.
+
 ### The storage rule allow-lists shapes, because a name-based ban was bypassable
 
 Worth recording, because the first version of this rule was worthless and looked
@@ -565,6 +591,100 @@ versions (`completion` and `content_block_delta`), and frames that carry an `eve
 line the synthetic flush frame has to reproduce. All of that fit behind the existing
 `TextTarget` `append`/`whole` modes without changing the interface, and both shapes
 get the same **every-byte-boundary sweep** the ChatGPT stream gets.
+
+## The dashboard
+
+Opened from the toolbar. Answers one question — *is exposure falling?* — and is
+built so that it **cannot** answer "what was this person doing at 11pm".
+
+### The data shape is the constraint
+
+An earlier visual concept for this product showed a dashboard of timestamped rows:
+`Time | Category | Severity | Action`, one row per finding, `14:02:11`. That is a
+behavioural record of a civil servant, and it is the surveillance risk Government
+Mode exists to remove — the reason this component was deferred rather than built
+early.
+
+The defence is not that per-event rows are hidden. **There is no timestamp field,
+no hostname field and no event array in the persisted type** (`src/engine/stats/types.ts`).
+The finest grain that can be written down is a day and a category:
+
+```ts
+days: Record<"YYYY-MM-DD", Record<Category, {
+  high; medium; low;      // values replaced, by severity
+  sentAsTyped;            // the user overrode the redaction
+}>>
+withheldByDay: Record<"YYYY-MM-DD", number>
+```
+
+Merging is addition, which makes the aggregation irreversible.
+`test/stats-aggregate-only.test.ts` asserts the properties that follow, so the
+constraint fails a test rather than relying on anyone remembering it:
+
+- no key anywhere matches `/time|stamp|host|origin|url|event|user/i`
+- date keys contain no `T`, `:`, `Z` or offset
+- **reversing the order of the prompts produces a byte-identical rollup**
+- **one prompt with three findings and three prompts with one each are the same record** — so the rollup cannot double as a usage log
+
+Retention is 90 days, pruned on every write: bounds growth and bounds the
+historical surface together.
+
+### Who is allowed to write
+
+The engine bundle cannot write to storage — that ban is what keeps C2 structural.
+So counting reuses the split the preview established:
+
+```
+content.js   vault + engine    emits a count delta, reads storage only
+stats.js     writable          merges + prunes into chrome.storage.local
+dashboard.js the page          reads, renders, exports
+```
+
+`stats.js` is gate-forbidden from containing the vault or the twin, exactly as
+`preview.js` is. The bundle that can write still never holds the mapping.
+
+### Local, with a manual export — so egress stays at zero
+
+There is **no upload path**. The department receives this data because a human
+clicks Export and hands over a JSON or CSV file. That keeps "no network egress"
+literally true rather than nearly true, and the C1 gate needed no relaxation.
+
+The export round-trips: `test/stats-aggregate-only.test.ts` reads the exported JSON
+back through `coerce()` and asserts it reproduces the identical derived views, so
+the file a department receives is demonstrably the data the page showed.
+
+### Overrides are recorded, deliberately
+
+"14 PAN values sent as typed" at day-and-category granularity reads as *this rule
+misfires often enough to tune* — the only feedback loop the engine has from real
+use. A category everyone overrides must not look identical to one that works.
+At per-person, per-timestamp granularity the same number would be disciplinary,
+which is precisely why that granularity does not exist.
+
+### Two caveats on the page, not one
+
+The reference design carried an honest note about receiving metadata only. That is
+kept. A second was added, because this product needs it more:
+
+> **This counts what was found. It cannot count what was missed.**
+
+A dashboard reporting a big number invites the reading *we are covered* — the C5
+failure mode arriving through a report instead of a green tick. The zero state says
+"nothing recorded yet", never "you are protected".
+
+### Style
+
+Palette, typography, glass cards, the stat tile and the emerald callout come from
+the reference. **Dropped:** drifting orbs, film grain, spotlight, scroll-driven
+story, progress bar — a panel opened weekly to answer one question should read as
+an instrument, not a landing page. The reference's per-finding log survives
+visually with its rows re-pointed at **categories**.
+
+The 30-day trend is hand-rolled inline SVG. No chart library: C1 forbids fetching
+one and bundling one to draw thirty rectangles is weight with no argument behind it.
+
+**To look at it without loading the extension**, open `dist/dashboard.html`
+directly — it degrades to its zero state off-extension rather than throwing.
 
 ## Tradeoffs taken on purpose
 
