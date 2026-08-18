@@ -35,6 +35,20 @@ export type ToPreview = {
 
 export type FromPreview =
   | {
+      /**
+       * Sent the instant a review arrives, before the dialog is even built.
+       *
+       * Without it the engine cannot tell "a person is reading this" from "the
+       * preview bundle is not there". Those need opposite handling: the first
+       * deserves minutes, the second is a fault that must fail immediately and
+       * visibly. The original code could not distinguish them, so a missing
+       * preview bundle looked exactly like a slow human -- pressing Enter did
+       * nothing at all for five minutes.
+       */
+      kind: 'ack';
+      id: number;
+    }
+  | {
       kind: 'decision';
       id: number;
       /** Finding ids the user wants redacted. Anything absent goes out as typed. */

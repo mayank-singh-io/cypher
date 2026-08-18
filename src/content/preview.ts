@@ -3,6 +3,7 @@ import type { Category } from '../engine/types.js';
 import { showPreview } from '../ui/preview/modal.js';
 import { allowValue, alwaysRedact, markReloadNoticeSeen } from '../ui/preview/prefs-write.js';
 import { post, read, type FromPreview, type ToPreview } from '../ui/preview/protocol.js';
+import { trace } from '../trace.js';
 
 /**
  * The preview bundle.
@@ -17,12 +18,18 @@ import { post, read, type FromPreview, type ToPreview } from '../ui/preview/prot
  */
 (() => {
   if (!adapterForHost(location.host)) return;
+  trace('preview bundle loaded');
 
   let open = false;
 
   window.addEventListener('message', (ev: MessageEvent) => {
     const msg = read<ToPreview>(ev, 'to-preview');
     if (!msg || msg.kind !== 'review') return;
+
+    // Answer first, decide later. The engine needs to know this bundle exists
+    // before it starts waiting on a human timescale.
+    post<FromPreview>('from-preview', { kind: 'ack', id: msg.id });
+    trace('preview review received', { findings: msg.findings.length });
 
     // One dialog at a time. A second concurrent submit is withheld rather than
     // queued behind a dialog the user cannot see.

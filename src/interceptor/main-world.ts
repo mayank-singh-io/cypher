@@ -1,6 +1,7 @@
 import { adapterForHost } from '../adapters/registry.js';
 import type { SiteAdapter } from '../adapters/types.js';
 import { restoreWhole } from '../engine/twin/restore.js';
+import { trace, traceFault } from '../trace.js';
 import { BRIDGE, type Envelope, type Signal, type ToIsolated, type ToMain } from './protocol.js';
 import { restoreStream } from './stream.js';
 
@@ -21,6 +22,7 @@ import { restoreStream } from './stream.js';
   // Bind once so the closures below see a non-nullable adapter.
   const adapter: SiteAdapter = found;
 
+  trace('fetch hook installing', { adapter: adapter.id, host: location.host });
   const nativeFetch = window.fetch.bind(window);
   const nativeWebSocket = window.WebSocket;
   const nativeEventSource = window.EventSource;
@@ -163,6 +165,7 @@ import { restoreStream } from './stream.js';
       return nativeFetch(input as RequestInfo, init);
     }
     signal('claimed-request', url);
+    trace('claimed a prompt-bearing request', { url });
 
     // Every path that gives up on a CLAIMED request is a tier-3 shape failure.
     // Falling through to the native fetch quietly here would send the prompt in
@@ -185,8 +188,13 @@ import { restoreStream } from './stream.js';
     const targets = adapter.promptTargets(body);
     if (targets.length === 0) {
       signal('shape-unrecognised', 'no prompt field found in the request body');
+      traceFault('claimed the request but found no prompt field in it', {
+        bodyKeys: Object.keys(body as Record<string, unknown>),
+        hint: 'the host has probably changed its request shape; the adapter needs updating',
+      });
       return nativeFetch(input as RequestInfo, init);
     }
+    trace('prompt extracted', { fields: targets.length });
 
     const verdict = await ask({
       kind: 'sanitize',
@@ -201,6 +209,7 @@ import { restoreStream } from './stream.js';
       // prevent. Withholding one request on a fault path is not the same thing
       // as a tool that blocks access. M3 attaches the visible banner.
       const reason = verdict.kind === 'unavailable' ? verdict.reason : 'unexpected reply';
+      traceFault('withholding the request', { reason });
       throw new Error(`Cypher withheld this request: ${reason}`);
     }
 
@@ -213,6 +222,7 @@ import { restoreStream } from './stream.js';
         ? await nativeFetch(new Request(input, { body: newBody }))
         : await nativeFetch(input as RequestInfo, { ...init, method, body: newBody });
 
+    trace('sanitised body sent', { bytes: newBody.length });
     return restoreResponse(res, verdict.reverse);
   };
 

@@ -13,6 +13,7 @@ import type { Detector, Finding } from '../engine/types.js';
 import { substitute } from '../engine/twin/substitute.js';
 import { Vault } from '../engine/twin/vault.js';
 import { BRIDGE, type Envelope, type ToIsolated, type ToMain } from '../interceptor/protocol.js';
+import { trace, traceFault } from '../trace.js';
 import { Banner } from '../ui/banner.js';
 import { applyDecision, selectReviewable, sentAsTyped } from '../ui/preview/decide.js';
 import {
@@ -37,6 +38,7 @@ import {
 (() => {
   const adapter = adapterForHost(location.host);
   if (!adapter) return;
+  trace('engine bundle loaded', { adapter: adapter.id });
 
   const vault = new Vault();
   const banner = new Banner(document);
@@ -103,10 +105,54 @@ import {
     resolve(msg);
   });
 
-  function askPreview(text: string, findings: PreviewFinding[]): Promise<FromPreview> {
+  /**
+   * How long the preview bundle gets to prove it exists. Not how long a person
+   * gets to decide -- that is unbounded here and capped by the MAIN world once the
+   * acknowledgement has arrived.
+   */
+  const PREVIEW_ACK_MS = 1500;
+
+  /**
+   * Ask the preview, in two phases.
+   *
+   * Phase one waits a moment for an acknowledgement. If none comes, the preview
+   * bundle is missing or broken -- a fault, not a slow human -- and it is reported
+   * immediately instead of being waited out. Before this existed, a preview that
+   * never answered made the send hang silently for five minutes, which is
+   * indistinguishable from the extension doing nothing at all.
+   */
+  function askPreview(
+    text: string,
+    findings: PreviewFinding[],
+  ): Promise<FromPreview | 'no-preview'> {
     const id = ++previewSeq;
     return new Promise((resolve) => {
-      previewPending.set(id, resolve);
+      let acked = false;
+
+      const timer = setTimeout(() => {
+        if (acked) return;
+        previewPending.delete(id);
+        resolve('no-preview');
+      }, PREVIEW_ACK_MS);
+
+      previewPending.set(id, (m) => {
+        if (m.kind === 'ack') {
+          acked = true;
+          clearTimeout(timer);
+          trace('preview acknowledged');
+          // Only now is a human plausibly involved, so only now extend the clock.
+          reply({ kind: 'awaiting-user', id: -1 });
+          previewPending.set(id, (later) => {
+            previewPending.delete(id);
+            resolve(later);
+          });
+          return;
+        }
+        clearTimeout(timer);
+        previewPending.delete(id);
+        resolve(m);
+      });
+
       const review: ToPreview = {
         kind: 'review',
         id,
@@ -126,11 +172,10 @@ import {
    */
   async function decide(text: string, findings: Finding[]): Promise<Finding[] | null> {
     const reviewable = selectReviewable(findings, prefs);
-    if (reviewable.length === 0) return findings;
-
-    // Tell the MAIN world a person is now in the loop, so its fault timeout does
-    // not fire while someone reads their own prompt.
-    reply({ kind: 'awaiting-user', id: -1 });
+    if (reviewable.length === 0) {
+      trace('nothing to review, substituting silently', { findings: findings.length });
+      return findings;
+    }
 
     const payload: PreviewFinding[] = reviewable.map((f, i) => ({
       id: i,
@@ -141,8 +186,22 @@ import {
     }));
 
     const answer = await askPreview(text, payload);
+
+    if (answer === 'no-preview') {
+      // Fail loud and fast rather than hanging. The user sees a banner and the
+      // request is withheld, which is the same stance as an unreachable engine.
+      traceFault('the preview did not respond; request withheld', {
+        hint: 'preview.js may not be loaded -- reload the extension and the page',
+      });
+      selfTest.signal('shape-unrecognised');
+      return null;
+    }
+
     // Cancelled, closed or failed: withhold. An unanswered question is not consent.
-    if (answer.kind !== 'decision') return null;
+    if (answer.kind !== 'decision') {
+      trace('send cancelled by the user');
+      return null;
+    }
 
     const wanted = new Set(answer.redact);
     const exposed = sentAsTyped(reviewable, wanted);
@@ -162,6 +221,11 @@ import {
 
     for (const text of msg.texts) {
       const { findings } = detect(text, detectors, [...departmentAllow, ...prefs.allow]);
+      trace('detected', {
+        chars: text.length,
+        findings: findings.length,
+        categories: [...new Set(findings.map((f) => f.category))],
+      });
       const approved = await decide(text, findings);
       if (approved === null) {
         reply({ kind: 'unavailable', id: msg.id, reason: 'the send was cancelled' });
@@ -173,6 +237,7 @@ import {
       surfaced += result.surfaced.length;
     }
 
+    trace('sanitised, handing the body back', { tokens: Object.keys(reverse).length });
     reply({ kind: 'sanitized', id: msg.id, texts: outTexts, reverse });
 
     // Report findings, never status. Low-severity matches are protected but not

@@ -131,12 +131,19 @@ describe('no give-up path in the interceptor is silent', () => {
 
     expect(bailouts.length, 'expected bail-out paths to exist').toBeGreaterThan(0);
 
+    // Presence since the previous bail-out, not a fixed line distance. The first
+    // version looked back exactly four lines and broke the moment a log statement
+    // was added between the signal and the return -- flagging code that was
+    // correct. What matters is that no bail-out is reached without a signal on the
+    // way to it, so each one is checked against the span since the last.
+    let cursor = 0;
     for (const { line, i } of bailouts) {
-      const preceding = lines.slice(Math.max(0, i - 4), i).join('\n');
+      const span = lines.slice(cursor, i).join('\n');
       expect(
-        preceding,
+        span,
         `silent bail-out at "${line.trim()}" — it forwards an unsanitised prompt`,
       ).toContain("signal('shape-unrecognised'");
+      cursor = i + 1;
     }
   });
 
