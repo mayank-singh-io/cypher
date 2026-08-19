@@ -126,6 +126,14 @@ export class Banner {
       this.root.append(this.collapsed ? this.marker() : this.warning(report));
       return;
     }
+
+    // The collapse choice belonged to a warning that is no longer showing. Keeping it
+    // would render the NEXT warning as the small pill, which the user never asked to
+    // collapse and may not notice. This could not happen while a warning was
+    // permanent -- there was only ever one to collapse; provisional warnings that
+    // retract make a second one possible.
+    this.collapsed = false;
+
     if (report.state === 'finding' && report.findings > 0) {
       this.root.append(this.finding(report));
     }

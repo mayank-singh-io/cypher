@@ -31,27 +31,37 @@ class Clock {
 
 const LIVENESS = 6000;
 const COVERAGE = 2500;
-const SOCKET_COVERAGE = 600;
+
+interface TraceLine {
+  event: string;
+  detail: Record<string, unknown>;
+}
 
 let clock: Clock;
 let reports: SelfTestReport[];
+let traces: TraceLine[];
 let st: SelfTest;
 let online: boolean;
+
+const traced = (fragment: string): TraceLine | undefined =>
+  traces.find((t) => t.event.includes(fragment));
 
 function makeSelfTest(): SelfTest {
   return new SelfTest({
     livenessMs: LIVENESS,
     coverageMs: COVERAGE,
-    socketCoverageMs: SOCKET_COVERAGE,
     isOnline: () => online,
     onReport: (r) => reports.push(r),
     setTimer: clock.setTimer,
+    now: () => clock.now,
+    onTrace: (event, detail) => traces.push({ event, detail }),
   });
 }
 
 beforeEach(() => {
   clock = new Clock();
   reports = [];
+  traces = [];
   online = true;
   st = makeSelfTest();
 });
@@ -151,15 +161,21 @@ describe('tripwires', () => {
     expect(st.report.state).toBe('silent');
   });
 
-  it('but sharpens the coverage window once a socket has been seen', () => {
+  it('does not shorten the coverage window because a socket exists', () => {
+    // It used to drop the window to 600ms for the rest of the page. That premise --
+    // a socket makes an unclaimed submit more likely -- conflated "this site uses
+    // sockets" with "this site sends prompts over sockets". chatgpt.com opens sockets
+    // constantly and sends prompts over fetch, and 600ms from keypress to POST is not
+    // reachable there: an auth pre-flight and a few hundred milliseconds of blocked
+    // main thread come first. The result was a warning on a page that was working.
     st.start();
     st.signal('patch-installed');
     st.signal('socket-opened');
     st.submitSeen();
-    clock.advance(SOCKET_COVERAGE);
-    expect(st.report.state).toBe('warning');
+    clock.advance(COVERAGE - 1);
+    expect(st.report.state, 'the full window must still be available').toBe('silent');
+    clock.advance(1);
     expect(st.report.tier).toBe('coverage');
-    expect(clock.now).toBeLessThan(COVERAGE);
   });
 
   it('warns on a prompt-bearing XHR, which is proof and not evidence', () => {
@@ -171,7 +187,7 @@ describe('tripwires', () => {
   });
 });
 
-describe('C5 — three states, and warning never downgrades', () => {
+describe('C5 — three states, and a terminal warning never downgrades', () => {
   it('reports findings without ever reporting status', () => {
     st.start();
     st.signal('patch-installed');
@@ -184,7 +200,10 @@ describe('C5 — three states, and warning never downgrades', () => {
     expect(st.report.findings).toBe(2);
   });
 
-  it('never follows a warning with reassurance', () => {
+  it('never follows a TERMINAL warning with reassurance', () => {
+    // A claimed request was forwarded in the clear. That is a fact about a prompt
+    // that already left, and a healthy pipeline afterwards must not talk the user
+    // back into confidence about it.
     st.start();
     st.signal('shape-unrecognised');
     st.found(5);
@@ -194,6 +213,140 @@ describe('C5 — three states, and warning never downgrades', () => {
     clock.advance(LIVENESS * 10);
     expect(st.report.state).toBe('warning');
     expect(st.report.tier).toBe('shape');
+    expect(st.report.findings, 'nothing surfaces after a terminal warning').toBe(0);
+    expect(st.retractions).toBe(0);
+  });
+
+  it('never follows a terminal warning with reassurance on the XHR path either', () => {
+    st.start();
+    st.signal('patch-installed');
+    st.signal('xhr-claimed');
+    st.submitSeen();
+    st.signal('claimed-request');
+    st.signal('sanitised');
+    st.found(3);
+    expect(st.report.tier).toBe('uninspectable');
+    expect(st.retractions).toBe(0);
+  });
+
+  it('retracting returns to silent, never to an all-clear', () => {
+    // The only new transition. There is still no state that says everything is fine.
+    st.start();
+    clock.advance(LIVENESS);
+    expect(st.report.state).toBe('warning');
+    st.signal('patch-installed');
+    expect(st.report.state).toBe('silent');
+    expect(st.report.tier).toBeNull();
+    expect(st.report.reason).toBeNull();
+  });
+});
+
+describe('provisional warnings are retracted by the evidence that disproves them', () => {
+  it('clears a liveness warning when a request does pass through the hook', () => {
+    // This is the socket race. `socket-opened` arrives synchronously from a
+    // constructor; `patch-installed` waits on a postMessage hop, so the escalation
+    // can beat it and latch on a page where the hook is fine.
+    st.start();
+    st.signal('socket-opened');
+    expect(st.report.tier).toBe('liveness');
+    expect(clock.now, 'still escalates immediately').toBe(0);
+
+    st.signal('patch-installed');
+    expect(st.report.state).toBe('silent');
+    expect(st.retractions).toBe(1);
+    expect(traced('retracted')?.detail.tier).toBe('liveness');
+  });
+
+  it('clears a coverage warning when the claim was only late', () => {
+    st.start();
+    st.signal('patch-installed');
+    st.submitSeen();
+    clock.advance(COVERAGE);
+    expect(st.report.tier).toBe('coverage');
+
+    st.signal('claimed-request');
+    expect(st.report.state).toBe('silent');
+    expect(st.retractions).toBe(1);
+  });
+
+  it('keeps a coverage warning when the claim cannot be attributed to it', () => {
+    // The case that must NOT clear. A prompt genuinely went missing on submit one;
+    // submit two succeeded. Clearing here would let one good send erase a warning
+    // earned by a leak.
+    st.start();
+    st.signal('patch-installed');
+    st.submitSeen();
+    clock.advance(COVERAGE);
+    expect(st.report.tier).toBe('coverage');
+
+    st.submitSeen();
+    st.signal('claimed-request');
+
+    expect(st.report.state, 'the earlier miss still stands').toBe('warning');
+    expect(st.report.tier).toBe('coverage');
+    expect(st.retractions).toBe(0);
+    expect(traced('not attributable')).toBeDefined();
+  });
+
+  it('surfaces findings that arrived while a provisional warning was showing', () => {
+    st.start();
+    st.signal('patch-installed');
+    st.submitSeen();
+    clock.advance(COVERAGE);
+    st.found(3);
+    expect(st.report.state, 'the warning still wins the screen').toBe('warning');
+
+    st.signal('sanitised');
+    expect(st.report.state).toBe('finding');
+    expect(st.report.findings).toBe(3);
+  });
+
+  it('lets a terminal warning supersede a provisional one, and then locks', () => {
+    st.start();
+    clock.advance(LIVENESS);
+    expect(st.report.tier).toBe('liveness');
+
+    st.signal('shape-unrecognised');
+    expect(st.report.tier).toBe('shape');
+
+    st.signal('patch-installed');
+    st.signal('claimed-request');
+    expect(st.report.state).toBe('warning');
+    expect(st.report.tier).toBe('shape');
+  });
+
+  it('re-arms coverage after a retraction, and never after a terminal warning', () => {
+    st.start();
+    st.signal('patch-installed');
+    st.submitSeen();
+    clock.advance(COVERAGE);
+    st.signal('claimed-request');
+    expect(st.report.state).toBe('silent');
+
+    // Provisional: testing continues.
+    st.submitSeen();
+    clock.advance(COVERAGE);
+    expect(st.report.tier).toBe('coverage');
+    st.signal('claimed-request');
+    expect(st.retractions).toBe(2);
+
+    // Terminal: testing stops.
+    st.signal('xhr-claimed');
+    st.submitSeen();
+    clock.advance(COVERAGE * 10);
+    expect(st.report.tier).toBe('uninspectable');
+  });
+
+  it('records every transition, because none of this was observable before', () => {
+    st.start();
+    st.signal('patch-installed');
+    st.submitSeen();
+    clock.advance(COVERAGE);
+
+    const failed = traced('failed');
+    expect(failed?.detail.tier).toBe('coverage');
+    expect(failed?.detail.provisional).toBe(true);
+    expect(failed?.detail.msSinceSubmit, 'the number that made this diagnosable').toBe(COVERAGE);
   });
 });
 

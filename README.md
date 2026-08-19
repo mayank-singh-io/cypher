@@ -112,9 +112,10 @@ submit
   does not answer, the request is **withheld**, never sent in the clear.
 - **C5 — no all-clear state.** The UI has exactly three states: silent, finding,
   warning (`src/ui/banner.ts`). There is never a fourth. The warning is
-  collapsible but **not dismissible** — it shrinks to a marker that stays for the
-  life of the page, because dismissing it into silence would hand back the false
-  all-clear by another route.
+  collapsible but **not dismissible** by the user — dismissing it into silence
+  would hand back the false all-clear by another route. It can be withdrawn by
+  *evidence*, which is a different thing: see
+  [provisional and terminal warnings](#a-warning-that-later-evidence-disproves).
 - **C6 — token consistency.** Scoped per conversation, so it holds across turns
   and not merely within one prompt — which is where it actually matters, because
   turn 2 refers to the person named in turn 1. A new conversation's vault is
@@ -473,11 +474,12 @@ watch, nothing is caught, every check passes *by never running*, and the user si
 in front of a composer they believe is protected. Silence is therefore tested
 positively (`src/adapters/selftest.ts`):
 
-| Tier | Armed by | Fails when | Catches |
-|---|---|---|---|
-| 1 liveness | page load | no request of any kind passed through the hook | dead patch, page CSP, injection race, a WebSocket transport |
-| 2 coverage | a submit-shaped DOM action | a submit happened but no prompt-bearing request arrived | prompts moved to another endpoint or channel |
-| 3 shape | a claimed request | the body was not a shape the adapter can read | the host redeployed its API |
+| Tier | Armed by | Fails when | Catches | Sticky? |
+|---|---|---|---|---|
+| 1 liveness | page load | no request of any kind passed through the hook | dead patch, page CSP, injection race, a WebSocket transport | provisional |
+| 2 coverage | a submit-shaped DOM action | a submit happened but no prompt-bearing request arrived | prompts moved to another endpoint or channel | provisional |
+| 3 shape | a claimed request | the body was not a shape the adapter can read | the host redeployed its API | terminal |
+| XHR tripwire | a claimed `XMLHttpRequest` | always — `responseText` is read-only | a prompt that could never have been restored | terminal |
 
 Tier 1 needs **no submit** — the host's own config calls satisfy it — and tier 2 is
 the only place Cypher still watches the DOM (`src/adapters/submit.ts`), purely to
@@ -486,8 +488,76 @@ arm the check. Any tier failing shows:
 > **Cypher isn't confirmed working on this page.**
 
 Not "you're at risk", not "protected". The absence of confirmation, stated
-plainly, so pasting anyway is an informed choice. A warning is **sticky** for the
-page: C5 forbids following a warning with reassurance, so only a reload re-tests.
+plainly, so pasting anyway is an informed choice.
+
+### A warning that later evidence disproves
+
+A **terminal** warning is sticky for the page. Tier 3 and the XHR tripwire describe a
+request that already went out — forwarded in the clear, or sent over a channel that
+can never be restored — and a healthy pipeline afterwards must not talk anyone back
+into confidence about a prompt that already leaked. Only a reload re-tests those.
+
+Tiers 1 and 2 are **provisional**, and treating them as sticky was wrong. Each asserts
+something about what has *not* been seen — "no request passed through the hook", "no
+prompt-bearing request followed a submit" — and later evidence can disprove that
+outright. It did: the banner read *"Cypher isn't confirmed working on this page"* while
+the Network tab showed a correctly sanitised payload and the full pipeline had
+completed. The message even named a cause the trace disproved.
+
+So a provisional warning is now withdrawn by the evidence that falsifies it — a
+liveness warning by a request passing through the hook, a coverage warning by the
+prompt-bearing request being claimed. Withdrawal returns to **silent**, never to an
+all-clear, so C5's three states are untouched; what changed is that a transition which
+previously could not happen, can.
+
+The retraction is deliberately narrow. **Only the submit that earned the warning can
+clear it**: a claim arriving after a later submit cannot be the request that went
+missing, and clearing on it would let one good send erase a warning earned by a
+genuinely leaked prompt. Retractions are counted and logged, because a tier that keeps
+firing and retracting is real information about detector noise rather than something to
+sweep up.
+
+Two causes were fixed alongside, since a retraction that merely papers over a bug is
+not a fix:
+
+- **The coverage window was unreachable.** It was 2500 ms, and **600 ms** on any host
+  that had ever opened a socket. That sharpening conflated *this site uses sockets*
+  with *this site sends prompts over sockets* — chatgpt.com does the former constantly
+  — and no real page issues its conversation POST within 600 ms of a keypress when an
+  auth pre-flight and a few hundred milliseconds of blocked main thread come first. The
+  sharpening is gone and the window is generous; Cypher observes socket construction
+  only and cannot tell a presence socket from a prompt socket, so it no longer pretends
+  to.
+- **A socket could beat the hook.** `socket-opened` arrives synchronously from a
+  constructor while `patch-installed` waits on a postMessage hop, so on a page where
+  the hook was fine the escalation could latch first. It still escalates immediately —
+  waiting out the liveness timer buys nothing — but it is now correctable.
+
+And the self-test had **no logging at all**: `signal()` never emitted a report, so a
+tier firing produced no console output whatsoever. The happy path logged seven lines
+and the failure logged none, which is why the first occurrence had to be found in a
+screenshot rather than a trace. Every tier transition is now recorded with its tier and,
+for coverage, the elapsed time since the submit that armed it.
+
+Submit detection was tightened at the same time, because it is what arms tier 2. It
+now requires a composer to actually contain text, matches "send" on a word boundary so
+"Resend" no longer qualifies, and counts one user action once — Enter inside a form
+fired both `keydown` and `submit`, arming twice. The old justification for being
+tolerant, *"a spurious submit only shortens a timer that a real request then
+satisfies"*, holds only when the real request lands inside the same window; a stray
+event a few seconds early fired the tier on its own.
+
+**`jsdom` was added as a dev dependency** to cover `src/ui/banner.ts` and the submit
+wiring, neither of which had a single test. It earned itself immediately, twice. The
+`collapsed` flag was sticky, so a warning that retracted and re-fired would have
+appeared as the small pill nobody asked to collapse — a UI asserting something untrue
+about protection, which is the family of bug this whole thread began with. And the
+rewritten send predicate read `button.type`, which is `'submit'` for any `<button>`
+with no type attribute because that is the HTML default: it matched nearly every button
+on the page, making the click path *broader* than the substring match it replaced. Both
+are now pinned, and both were confirmed by planting the regression and watching the
+right test fail. `jsdom` never reaches `dist/` — the extension still ships with zero
+runtime dependencies.
 
 ### Tripwires, and not crying wolf
 
