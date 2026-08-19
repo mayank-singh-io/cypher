@@ -148,6 +148,10 @@ button.danger:hover{border-color:rgba(224,91,96,.5);color:#FFD9DA}
 .note.limit{border:1px solid rgba(230,165,68,.26);background:rgba(230,165,68,.05)}
 .note.limit b{color:var(--amber);font-weight:500}
 
+/* Sits above the tiles, so it is the first thing read when it exists at all. */
+.note.degraded{margin:0 0 16px;border:1px solid rgba(224,91,96,.3);background:rgba(224,91,96,.06)}
+.note.degraded b{color:var(--red);font-weight:600}
+
 .empty{padding:34px 22px;text-align:center;color:var(--text-3);font-size:13px}
 .empty .big{display:block;font:500 11px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--text-4);margin-bottom:10px}
 
@@ -168,6 +172,13 @@ footer{margin-top:30px;font:400 11px/1.7 var(--mono);color:var(--text-4);letter-
       <button id="clear" class="danger" type="button">Clear history</button>
     </div>
   </header>
+
+  <!--
+    Empty unless an additive detector was skipped. A degradation is local to this
+    machine and this user -- nothing on this page requires Government Mode -- but the
+    count was previously only in the footer meta, which is functionally invisible.
+  -->
+  <div id="degraded" role="status"></div>
 
   <section class="tiles" id="tiles" aria-label="Totals"></section>
 

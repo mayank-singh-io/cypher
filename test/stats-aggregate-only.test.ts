@@ -235,6 +235,22 @@ describe('degraded prompts are counted, and stay aggregate', () => {
     expect(pruned.degradedByDay[today]).toBe(1);
   });
 
+  it('is counted with no Government Mode policy configured at all', () => {
+    // The question this answers: does a solo user ever see that a detector dropped out,
+    // or does the count only reach a department?
+    //
+    // The stats path has no policy dependency -- stats.js carries no policy reference,
+    // is injected on every covered host, and record() runs on every prompt. So the
+    // counter exists for a standalone install exactly as it does for a deployment. This
+    // asserts it rather than leaving it to be inferred from the absence of an import.
+    const soloUser = build([day(today, { degraded: true })]);
+    expect(soloUser.degradedByDay[today]).toBe(1);
+    expect(summarise(soloUser, today, 30).degraded).toBe(1);
+
+    // And nothing about the rollup mentions a department or a policy.
+    expect(JSON.stringify(soloUser)).not.toMatch(/policy|department|govern/i);
+  });
+
   it('survives a stored value written before the field existed', () => {
     // An older rollup has no degradedByDay at all.
     const cleaned = coerce({ version: 1, days: {}, withheldByDay: { [today]: 1 } });

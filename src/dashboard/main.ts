@@ -42,6 +42,55 @@ async function load(): Promise<Rollup> {
 
 const nf = new Intl.NumberFormat();
 
+/**
+ * The degradation notice.
+ *
+ * Present only when something was actually skipped, which keeps it consistent with the
+ * rest of the product: report findings, say nothing otherwise. Deliberately a note
+ * rather than a tile, because a tile reading "0" every other day would be a status
+ * claim, and C5 forbids reassurance.
+ *
+ * This page is local and per-user and needs no Government Mode, so a solo user sees
+ * this exactly as a department deployment would. It previously appeared only in the
+ * footer meta line, which is small, grey, and at the bottom -- present but not
+ * discoverable, which for a silent-failure warning is close to useless.
+ */
+function renderDegraded(s: Summary): void {
+  const host = $('degraded');
+  if (s.degraded === 0) {
+    host.replaceChildren();
+    return;
+  }
+
+  const note = document.createElement('div');
+  note.className = 'note degraded';
+
+  const dot = document.createElement('span');
+  dot.className = 'dot';
+  dot.setAttribute('aria-hidden', 'true');
+  dot.style.color = 'var(--red)';
+  dot.textContent = '!';
+
+  const body = document.createElement('span');
+  const lead = document.createElement('b');
+  lead.textContent =
+    s.degraded === 1
+      ? 'On one prompt, an additional detector was skipped. '
+      : `On ${nf.format(s.degraded)} prompts, an additional detector was skipped. `;
+  body.append(
+    lead,
+    document.createTextNode(
+      'Pattern and name detection were unaffected on those prompts — the values they ' +
+        'find were still replaced. What is missing is whatever the skipped detector ' +
+        'would have added, so treat those prompts as having had less checking than ' +
+        'usual. If this count is rising, something is broken rather than quiet.',
+    ),
+  );
+
+  note.append(dot, body);
+  host.replaceChildren(note);
+}
+
 function renderTiles(s: Summary): void {
   const tiles: Array<{ n: string; l: string; cls?: string }> = [
     { n: nf.format(s.replaced), l: `Values replaced · ${s.windowDays} days` },
@@ -268,6 +317,7 @@ async function render(): Promise<void> {
   const rollup = await load();
   const summary = summarise(rollup, localDate(new Date()), WINDOW_DAYS);
 
+  renderDegraded(summary);
   renderTiles(summary);
   renderChart(summary);
   renderTable(summary);
