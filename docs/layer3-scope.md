@@ -5,7 +5,7 @@ Status as of 2026-08-19.
 | Sub-problem | Decision |
 |---|---|
 | **(a)** anchor extension | **Done.** Shipped as ordinary Layer 2 work, measured per rule. Not Layer 3. |
-| **(b)** negative-event + org/place co-occurrence | **Blocked.** Cannot be evaluated with the annotators available. Not built. |
+| **(b)** negative-event + org/place co-occurrence | **Closed for now.** The wide formulation is dead on evidence; the narrow one is unevaluable without annotators. See section 5. |
 | **(c)** classification-adjacent phrasing | **Held.** Detection is trivial; it waits on the advisory contract. |
 | the advisory contract | **Held.** Its only justification is (b) and (c), and (b) is blocked. |
 
@@ -211,20 +211,66 @@ justification for changing the `Finding` contract across six modules.
 
 ---
 
-## 5. What could be done now, needing neither
+## 5. Probe result — the wide formulation is dead
 
-**A base-rate probe.** A local, unshipped script that counts how often the candidate
-event lexicon co-occurs with an ORG or PLACE within a window, across the existing
-44-document corpus and any other ordinary office prose to hand. It makes **no
-judgements**, so it needs no annotators — it only counts.
+`npm run probe:cooccurrence`. A measurement, not a detector: it counts co-occurrences
+and makes no judgement, so it needed no annotators.
 
-If ordinary prose triggers the pattern constantly, **(b) is dead before any labelling
-starts**, and the probe has saved the entire annotation cost. If the rate is low, the
-probe gives the base rate needed to size the corpus properly instead of guessing at
-300–400.
+**It found a defect in itself first.** The initial run reported that 0% of clean
+corpus documents would fire, and meant nothing by it: **20 of 21 of those sources
+contain no ORG or PLACE at all**, because documents written to hold nothing sensitive
+turned out to hold no anchors either. Two anchors cannot measure a false-positive
+surface. That is this project's recurring failure — a check passing by never running —
+arriving through the corpus instead of through the code.
 
-This is the recommended next step, and it is cheap. It is deliberately not built
-here, because the instruction was to write this up without code.
+The surface had to be built: `test/probe/ordinary-office-prose.txt`, ten passages of
+routine administrative writing that name divisions, districts, courts, hospitals and
+firms while containing nothing that identifies anybody. It is self-authored, which is
+a real weakness — but the bias runs *against* the finding, since these were written as
+negatives and wanted not to fire.
+
+### Result
+
+| Formulation | Ordinary passages firing | Verdict |
+|---|---|---|
+| within 120 characters | **8 of 10 — 80%** | **CLOSED.** Threshold was 25%, registered in advance |
+| same sentence | 1 of 10 — 10% | not closed by the thresholds, but see below |
+
+The window formulation is carried by routine boilerplate: `vigilance` clearance,
+`audit objection`, `recovery` of advance, `no inquiry pending`, a patient `admitted`,
+firms `debarred`. These are the ordinary furniture of official writing, and a rule
+built on proximity to them fires through most of a working day.
+
+### Two things the probe could not do, stated plainly
+
+**Discrimination was not pre-registered, and it fails.** Per anchor, ordinary prose
+fires at 5.0% (1 of 20) and the sensitive corpus at 2.3% (1 of 43). Ordinary text
+fires *more* than sensitive text, so on this sample the signal carries no information
+or carries it backwards. The report text had always said the rates must separate; the
+registered thresholds only bounded absolute noise. The omission is recorded rather
+than quietly corrected, and the discrimination figures are marked post-hoc in the
+probe output.
+
+**The same-sentence variant is unevaluated, not vindicated.** One firing in each
+bucket. Nothing at this scale separates 5% from 2%. Escaping a threshold on
+single-digit counts is not evidence, and treating it as a pass would be the same error
+as reporting a rate from forty documents.
+
+### What this settles
+
+- The **wide formulation is closed on real evidence**, and cheaply.
+- The **narrow formulation is not closed**, but settling it needs the labelled corpus
+  in section 3, which needs annotators that section 4 establishes are unavailable. So
+  **(b) remains closed** — now a far smaller claim than when it was merely blocked.
+- A design constraint for anyone revisiting: **same sentence only, never a character
+  window.** That is worth more than the verdict itself, because it eliminates the
+  version most people would reach for first.
+
+## 6. What could be done now, needing neither
+
+**The base-rate probe — done.** See section 5. It closed the wide formulation and
+saved the annotation cost for it entirely. `npm run probe:cooccurrence` reruns it,
+and `test/probe/ordinary-office-prose.txt` is the negative surface it needed.
 
 **A fallback for (c), named and not recommended.** Classification markings could ship
 today as Government Mode `terms` at `low` severity: silently substituted, no new

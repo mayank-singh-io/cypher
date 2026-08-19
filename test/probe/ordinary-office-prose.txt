@@ -1,0 +1,89 @@
+ORDINARY OFFICE PROSE — anchor-rich, non-sensitive
+==================================================
+
+Written for the co-occurrence probe, because the main corpus could not test it. Its
+clean documents were authored to contain nothing sensitive, and for this rule that
+happened to also mean containing no organisations or places -- so they had almost no
+anchors and could not exercise the false-positive surface at all.
+
+Every passage below names divisions, districts, courts, hospitals or firms, and
+contains nothing that identifies any individual: no names, no numbers, no
+identifiers. This is what most official writing actually looks like.
+
+The event vocabulary appears here because administrative boilerplate genuinely uses
+it -- "vigilance clearance", "penalty clause", "recovery of advance", "audit
+objection", "no inquiry pending" -- not because it was inserted to make a point. I
+wrote these wanting them NOT to fire, since they are the negatives; a high firing
+rate on them is therefore evidence against my own inclination.
+
+---8<---
+The proceedings of the departmental promotion committee for the establishment cadre
+of PWD Division II, Lucknow are placed below. Vigilance clearance in respect of all
+eligible candidates has been obtained from the Office of the Chief Engineer, and it
+is confirmed that no disciplinary proceedings are pending against any of them. The
+integrity certificate for the preceding five years is on record. The committee may
+consider the panel and record its recommendation.
+
+---8<---
+Progress of the approach road work in Kakori block is reported as satisfactory. The
+recovery of the mobilisation advance paid to the agency has been completed in full,
+and no amount remains outstanding. Attention is invited to the penalty clause of the
+agreement, which will apply should the remaining stretch not be completed before the
+monsoon. A revised bar chart has been called for from the sub division.
+
+---8<---
+Compliance in respect of the audit objection raised against PWD Division II has been
+prepared and is placed below for approval. The objection related to the sequence in
+which technical sanction and the work order were issued. The reply proposes that the
+objection be treated as settled, the procedural lapse having been rectified and
+suitable instructions having been issued to all sub divisions in the Lucknow circle.
+
+---8<---
+Ward round note, Balrampur Hospital. Two patients were admitted overnight from the
+casualty and both are stable. The provisional diagnosis in the first case is being
+revised after the morning investigation reports, which are positive for a bacterial
+cause. Nursing staff have been asked to continue the current antibiotic and the
+consultant will review both cases at the evening round.
+
+---8<---
+The cause list for the District Court, Barabanki for the coming week is circulated.
+Summons in the older matters have been served and the returns are on record. In two
+matters a warrant of arrest issued earlier has since been recalled on the
+application of the parties. The office is directed to keep the connected files ready
+and to place the paper books before the bench a day in advance.
+
+---8<---
+Enlistment of contractors in the Lucknow circle is under review. Three firms stand
+debarred following default in earlier contracts, and the blacklist has been
+circulated to all divisions of the department for information and necessary action.
+Fresh applications received from other firms are being examined against the
+enlistment criteria, and the position will be reported to the Office of the Chief
+Engineer next month.
+
+---8<---
+Inspection note, Malihabad tehsil. The registers were produced and found to be
+maintained up to date. One irregularity was noticed in the manner in which the stock
+entries had been carried forward, and the matter has been explained by the office as
+a clerical error rather than a shortage. No inquiry is considered necessary at this
+stage. The tehsil has been asked to review its entries for the current quarter.
+
+---8<---
+The annual transfer exercise for the Lucknow and Barabanki districts is to be
+completed before the close of the month. Offices are reminded that requests for
+retention beyond the normal tenure will not ordinarily be entertained, and that a
+period of suspension, if any, does not count towards the tenure computation. The
+consolidated proposal may be sent to the Office of the District Magistrate.
+
+---8<---
+Minutes of the monthly review at PWD Division II. Progress of the ongoing works in
+Kakori and Malihabad blocks was reviewed and found broadly on schedule. The audit
+compliance position was noted. The chair directed that the quality control register
+be produced at the next review and that the recovery statements for all completed
+works be reconciled with the treasury schedule before the accounts are closed.
+
+---8<---
+Routine correspondence with the Union Bank of India regarding the departmental
+account of PWD Division II. The bank has sought confirmation of the specimen
+signatures following the transfer of the drawing and disbursing officer. There is no
+irregularity in the account and no recovery is outstanding. The confirmation may be
+issued over the signature of the Executive Engineer after verification.
