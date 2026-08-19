@@ -93,6 +93,134 @@ describe('Layer 1 — severity and noise', () => {
   });
 });
 
+describe('Layer 1 — separators', () => {
+  // Every one of these forms was undetected before. Not because the checksum
+  // rejected them -- `onlyDigits` strips before validating, and always did -- but
+  // because `[ -]?` allowed one ASCII space or hyphen at two fixed offsets, so no
+  // candidate was ever produced to strip. A miss here sends a live Aadhaar.
+  const SEPARATORS: ReadonlyArray<readonly [string, string]> = [
+    ['ASCII space', ' '],
+    ['ASCII hyphen', '-'],
+    ['tab', '\t'],
+    ['NO-BREAK SPACE', '\u00A0'],
+    ['FIGURE SPACE', '\u2007'],
+    ['THIN SPACE', '\u2009'],
+    ['NARROW NO-BREAK SPACE', '\u202F'],
+    ['HYPHEN', '\u2010'],
+    ['NON-BREAKING HYPHEN', '\u2011'],
+    ['FIGURE DASH', '\u2012'],
+    ['EN DASH', '\u2013'],
+    ['SOFT HYPHEN', '\u00AD'],
+    ['ZERO WIDTH SPACE', '\u200B'],
+    ['ZERO WIDTH NON-JOINER', '\u200C'],
+    ['ZERO WIDTH JOINER', '\u200D'],
+    ['ZERO WIDTH NO-BREAK SPACE', '\uFEFF'],
+    ['doubled space', '  '],
+    ['space beside an invisible', ' \u200B'],
+  ];
+
+  const grouped = (twelve: string, sep: string) =>
+    `${twelve.slice(0, 4)}${sep}${twelve.slice(4, 8)}${sep}${twelve.slice(8)}`;
+
+  for (const [name, sep] of SEPARATORS) {
+    it(`catches an Aadhaar grouped with ${name}`, () => {
+      const value = grouped(makeAadhaar('23456789012'), sep);
+      const found = layer1.detect(`Aadhaar ${value} on file`).find((f) => f.category === 'AADHAAR');
+      expect(found?.validated, 'the checksum still ran and passed').toBe(true);
+      // The span must cover the separators too. A match that stopped at the first
+      // one would leave `6789 0124` sitting in the outgoing text beside the token,
+      // which is a leak that looks like a detection.
+      expect(found?.text).toBe(value);
+    });
+  }
+
+  it('accepts an irregular grouping, not only 4-4-4', () => {
+    const flat = makeAadhaar('23456789012');
+    const forms = [
+      flat.replace(/(\d\d)(?=\d)/g, '$1 '), // 2-2-2-2-2-2
+      flat.replace(/(\d{3})(?=\d)/g, '$1 '), // 3-3-3-3
+      `${flat.slice(0, 5)} ${flat.slice(5)}`, // 5-7
+      `${flat.slice(0, 6)}-${flat.slice(6)}`, // 6-6
+    ];
+    for (const form of forms) {
+      expect(categories(`Aadhaar ${form} noted`), form).toContain('AADHAAR');
+    }
+  });
+
+  it('still rejects a checksum-invalid number in every separator form', () => {
+    // The point of widening the regex is to hand MORE candidates to the checksum,
+    // never to trust the shape. If this test ever passes a number, the widening has
+    // turned into a twelve-digit-number detector.
+    const bad = '234567890123';
+    expect(makeAadhaar('23456789012')).not.toBe(bad);
+    for (const [name, sep] of SEPARATORS) {
+      expect(categories(`Challan ${grouped(bad, sep)} paid`), name).not.toContain('AADHAAR');
+    }
+  });
+
+  it('does not join groups across a newline or a wide column gap', () => {
+    // Both would let one match assemble a number out of parts of three unrelated
+    // ones -- a fabricated identifier, which is worse than a miss because it is
+    // indistinguishable from a real finding.
+    const flat = makeAadhaar('23456789012');
+    for (const gap of ['\n', '\r\n', '   ', '    ', '\t\t\t']) {
+      expect(categories(`col ${grouped(flat, gap)} col`), JSON.stringify(gap)).not.toContain(
+        'AADHAAR',
+      );
+    }
+  });
+
+  it('leaves dot- and comma-separated digits alone, deliberately', () => {
+    // Not an oversight. `212.58.244.100` is twelve digits beginning 2-9 and one in
+    // ten such addresses passes Verhoeff; Indian digit grouping collides the same
+    // way. This is the boundary of the accidental-exposure claim in the README, and
+    // an evader who knows it can step over it.
+    expect(categories('host 212.58.244.100 responded')).not.toContain('AADHAAR');
+    expect(categories('sanctioned 41,20,000,1234 rupees')).not.toContain('AADHAAR');
+  });
+
+  it('catches a phone number written the way people write them', () => {
+    // `[6-9]\d{9}` admitted no internal separator at all, so the commonest written
+    // form of an Indian mobile was not detected.
+    for (const form of ['98765 43210', '987-654-3210', '98765\u00A043210', '+91 98765 43210']) {
+      expect(categories(`call ${form} tomorrow`), form).toContain('PHONE');
+    }
+  });
+
+  it('does not mistake part of a grouped Aadhaar for a phone number', () => {
+    // The phone rule got hungrier at the same time, and a ten-digit window inside a
+    // grouped twelve-digit number is exactly where that would show up.
+    const flat = makeAadhaar('23456789012');
+    for (const sep of ['', ' ', '-', '\u00A0']) {
+      expect(categories(`Aadhaar ${grouped(flat, sep)} on file`), sep).not.toContain('PHONE');
+    }
+  });
+
+  it('catches a card number grouped with anything in the class', () => {
+    for (const sep of [' ', '-', '\u00A0', '  ', '\u2013']) {
+      const value = `4111${sep}1111${sep}1111${sep}1111`;
+      const found = layer1.detect(`card ${value} charged`).find((f) => f.category === 'CARD');
+      expect(found?.validated, sep).toBe(true);
+      expect(found?.text).toBe(value);
+    }
+  });
+
+  it('is not a backtracking target', () => {
+    // Bounded quantifiers throughout, so this is a guard against someone later
+    // relaxing {0,2} to * and making the submit path a denial-of-service surface.
+    const nasty = [
+      `2${' '.repeat(200)}3`,
+      '23456789 '.repeat(200),
+      `${'2'.repeat(400)}${'x'.repeat(400)}`,
+      '2 '.repeat(2000),
+      Array(200).fill('7').join(' '),
+    ].join('\n');
+    const started = performance.now();
+    layer1.detect(nasty);
+    expect(performance.now() - started).toBeLessThan(250);
+  });
+});
+
 describe('overlap resolution', () => {
   it('keeps the checksum-validated finding when two rules claim one span', () => {
     // A Luhn-valid 16-digit card is also long enough for the card rule alone,

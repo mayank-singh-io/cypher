@@ -225,8 +225,8 @@ THE USER WE MUST NOT ANNOY
 
 LATENCY ON THIS CORPUS  (G5, per document)
 ------------------------------------------------------------------------------
-  median per document   0.038 ms
-  slowest document      0.171 ms at 0.48 KB
-  per KB                0.101 ms/KB
+  median per document   0.032 ms
+  slowest document      0.140 ms at 0.48 KB
+  per KB                0.086 ms/KB
   budget                Layer 1 under 5 ms  -> MET
 

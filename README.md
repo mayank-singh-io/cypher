@@ -4,6 +4,12 @@ Redacts confidential values on your own device before a prompt reaches a cloud A
 tool, and restores them locally in the answer. The provider never receives the
 identifiers.
 
+**It protects against accidental exposure, not adversarial evasion.** Cypher assumes
+the person typing does not want to leak anything and is about to anyway. It is not a
+control against someone who does — see
+[What this does not protect against](#what-this-does-not-protect-against), which names
+the ways it can be defeated rather than leaving them to be discovered.
+
 **Detection never touches the network.** No telemetry, no runtime model fetch, no
 error reporting. `npm run ci:no-egress` enforces that against the built bundle,
 and every rule in it has a planted-violation test — a gate that has never been
@@ -785,6 +791,75 @@ response split at **every single byte boundary**, one character at a time, and i
 one chunk, asserting the assembled text is identical each way. It also asserts
 every emitted frame is still parseable JSON when a restored value contains
 quotes, backslashes and newlines.
+
+## What this does not protect against
+
+**Cypher protects against accidental exposure. It does not protect against adversarial
+evasion, and it is not built to.**
+
+The threat model has one actor and it is not hostile: someone with a deadline pastes a
+case file, a grievance, a bank instruction or a draft order into a chat window, and does
+not stop to think that the third paragraph contains an Aadhaar number. That is the whole
+target. Cypher exists to make the ordinary, distracted, well-intentioned paste safe.
+
+It is not data-loss prevention, and it is not an enforcement control. Anyone who *wants*
+a value to reach the provider can put it there, and nothing here stops them:
+
+- **Change the separators.** Dot- and comma-grouped digits are deliberately not matched
+  (`2345.6789.0124`), because `212.58.244.100` is also twelve digits beginning 2-9 and
+  one in ten such addresses passes Verhoeff. That trade is
+  [documented in the pattern table](src/engine/layer1/patterns.ts) and tested as a
+  deliberate choice, not a bug to be fixed later.
+- **Break the shape.** A letter `O` in place of a `0`, a Cyrillic `А` (U+0410) in place
+  of an `A`, a stray letter mid-number. Every rule requires ASCII digits and ASCII
+  letters, so a character that merely looks like one is not one: the character class
+  rejects it, no candidate forms, and there is nothing for the checksum to be asked
+  about. This is the cheapest defeat on the list and there is no version of pattern
+  matching that survives it.
+- **Split the value.** Half in one sentence, half in the next; or half in this turn and
+  half in the following one. Nothing assembles a number across a newline — by design,
+  since a matcher that did would invent identifiers out of adjacent table columns — and
+  nothing carries a partial match between turns.
+- **Encode it.** Base64, hex, digits spelled out in words, reversed, or described
+  (`the usual number, last four are 0124`).
+- **Bypass the text path entirely.** Paste a screenshot, attach a PDF through the
+  provider's own uploader, or use a phone. Cypher reads the text of a prompt it can
+  see in a composer it recognises.
+
+None of these is a defect to be closed, and chasing them would make the product worse.
+Each countermeasure costs false positives on ordinary documents, and false positives are
+what make people switch a tool off — at which point protection against the accidental
+case, the case that actually happens, goes to zero. Every one of them is also defeated
+by a phone camera pointed at the screen, so the defence would be theatre bought with
+real noise.
+
+**What this means if you are deciding whether to deploy it.** Cypher is a credible
+control against the accident rate and no kind of control against a determined insider.
+It reduces how often confidential values reach a third party by mistake; it produces no
+assurance that they did not reach one on purpose. A department that needs the second
+thing needs a different mechanism, and should not read Cypher's counts as evidence
+about it — the dashboard already says, in its own words, that it counts what was found
+and cannot count what was missed.
+
+### Where the line actually sits
+
+The separator handling in Layer 1 is the clearest illustration, because it looks like
+evasion work and is not. Aadhaar, card and phone matching now tolerates a doubled space,
+a tab, a NO-BREAK SPACE, a SOFT HYPHEN, an EN DASH, a zero-width character and any digit
+grouping, because those are what *accidents* look like: copying a number out of a PDF or
+a Word table routinely yields U+00A0 between groups, a line-broken PDF yields U+00AD, and
+an autocorrecting editor turns a hyphen into an en dash. Before this, `[ -]?` accepted one
+ASCII space or hyphen at two fixed offsets, so an Aadhaar pasted out of a PDF produced no
+candidate at all, and `98765 43210` — the ordinary way an Indian mobile is written — was
+never detected.
+
+That fix is worth having because those are misses on text a real person really typed. It
+is not worth extending until it also catches someone who is trying, and the checksums are
+why the first part was cheap: widening the regex only hands more candidates to Verhoeff,
+Luhn and mod-36, which reject the rest. Measured on the committed 44-document corpus, the
+widening changed detections, false positives and misses by zero in every category — the
+report is byte-identical apart from timing — while adding 26 tests, each of which fails if
+the separator class is narrowed back.
 
 ## Known gaps
 

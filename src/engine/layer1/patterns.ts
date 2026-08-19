@@ -45,6 +45,40 @@ export interface PatternRule {
 const onlyDigits = (s: string) => s.replace(/\D/g, '');
 
 /**
+ * Separators that may appear between the digit groups of a number.
+ *
+ * Stripping before the checksum was never the gap -- `onlyDigits` removes every
+ * non-digit already, and Verhoeff's own digit parser fails closed on anything else.
+ * The gap was that the regex never matched in the first place: `[ -]?` accepted a
+ * single ASCII space or hyphen at two fixed offsets, so a doubled space, a
+ * NO-BREAK SPACE (U+00A0), an EN DASH pasted by an autocorrecting editor, or any
+ * grouping other than 4-4-4 produced no candidate at all -- nothing to strip and
+ * nothing to check.
+ *
+ * The invisible members carry most of the value, and none of them is an evasion:
+ * copying a number out of a PDF or a Word table routinely yields U+00A0 between
+ * groups, and a line-broken PDF yields SOFT HYPHEN (U+00AD). That is the accidental
+ * case, which is the case this product exists for.
+ *
+ * Bounded at two consecutive separators, not unbounded. Two covers the doubled space
+ * and a space beside an invisible character; unbounded would let one match reach
+ * across the whitespace gap between two columns of a table and assemble a number out
+ * of parts of three unrelated ones.
+ *
+ * Newlines are excluded for the same reason, one step worse: a separator that crossed
+ * lines would invent a number from two rows.
+ *
+ * Dots and commas are excluded deliberately, and this is the one place the widening
+ * stops short of what an evader would use. They would cost real false positives:
+ * `212.58.244.100` is twelve digits beginning 2-9, and one in ten such addresses
+ * passes Verhoeff, while Indian digit grouping (`41,20,000`) collides the same way.
+ * Cypher does not claim to stop someone who is trying -- see "What this does not
+ * protect against" in the README -- so buying marginal evasion coverage with
+ * everyday false positives is the wrong trade.
+ */
+const SEP = String.raw`[ \t\u00A0\u2007\u2009\u202F\u2010-\u2013\u00AD\u200B-\u200D\uFEFF-]`;
+
+/**
  * PAN's 4th character encodes holder type. PAN has NO published checksum -- the
  * 10th character is a check digit but the algorithm is not public -- so this
  * documented rule is the only structural evidence available, and PAN therefore
@@ -58,7 +92,10 @@ export const PATTERNS: PatternRule[] = [
     category: 'AADHAAR',
     // Aadhaar never begins with 0 or 1 (documented). Free FP filter, so it is
     // in the regex rather than the validator.
-    re: /\b[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}\b/g,
+    // Twelve digits in any grouping, rather than 4-4-4 with one separator at each
+    // seam. Verhoeff still gates every candidate, so the breadth costs at most a
+    // tenth of whatever new runs it admits.
+    re: new RegExp(String.raw`\b[2-9](?:${SEP}{0,2}\d){11}\b`, 'g'),
     validate: (m) => verhoeff(onlyDigits(m)),
     severity: 'high',
   },
@@ -89,7 +126,7 @@ export const PATTERNS: PatternRule[] = [
   {
     id: 'card',
     category: 'CARD',
-    re: /\b\d(?:[ -]?\d){11,18}\b/g,
+    re: new RegExp(String.raw`\b\d(?:${SEP}{0,2}\d){11,18}\b`, 'g'),
     validate: (m) => luhn(onlyDigits(m)),
     severity: 'high',
   },
@@ -147,7 +184,11 @@ export const PATTERNS: PatternRule[] = [
     category: 'PHONE',
     // Deliberately low: substituted silently, never surfaced. An FP here is
     // invisible to the user because the value is restored in the response.
-    re: /\b(?:\+?91[ -]?)?[6-9]\d{9}\b/g,
+    // `[6-9]\d{9}` admitted no internal separator, so `98765 43210` -- the ordinary
+    // way an Indian mobile is written -- was not detected at all. No checksum exists
+    // for these, but the category is silent and low, so a wrong match costs nothing
+    // visible while a miss sends a live number.
+    re: new RegExp(String.raw`\b(?:\+?91${SEP}{0,2})?[6-9](?:${SEP}{0,2}\d){9}\b`, 'g'),
     severity: 'low',
   },
 ];
