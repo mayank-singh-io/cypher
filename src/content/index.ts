@@ -190,18 +190,27 @@ import {
   // ---- sanitisation ----------------------------------------------------------
 
   /**
+   * What one prompt was decided to be.
+   *
+   * `exposed` used to be stashed in a variable outside this function and read back
+   * after the await, which is a race waiting for the day two prompts overlap: the
+   * second call would reset it while the first was still waiting on a dialog.
+   * Returning it removes the shared state rather than documenting around it.
+   */
+  interface Decided {
+    approved: Finding[];
+    exposed: Finding[];
+  }
+
+  /**
    * Ask the user about the findings worth asking about, and return what should be
    * substituted -- or null to withhold the request entirely.
    */
-  /** What the user chose to expose in the current prompt, for the counts. */
-  let lastExposed: Finding[] = [];
-
-  async function decide(text: string, findings: Finding[]): Promise<Finding[] | null> {
-    lastExposed = [];
+  async function decide(text: string, findings: Finding[]): Promise<Decided | null> {
     const reviewable = selectReviewable(findings, prefs);
     if (reviewable.length === 0) {
       trace('nothing to review, substituting silently', { findings: findings.length });
-      return findings;
+      return { approved: findings, exposed: [] };
     }
 
     const payload: PreviewFinding[] = reviewable.map((f, i) => ({
@@ -238,8 +247,7 @@ import {
         exposed.map((f) => f.category),
       );
     }
-    lastExposed = exposed;
-    return applyDecision(findings, reviewable, wanted);
+    return { approved: applyDecision(findings, reviewable, wanted), exposed };
   }
 
   async function handleSanitize(msg: Extract<ToIsolated, { kind: 'sanitize' }>): Promise<void> {
@@ -254,19 +262,19 @@ import {
         findings: findings.length,
         categories: [...new Set(findings.map((f) => f.category))],
       });
-      const approved = await decide(text, findings);
-      if (approved === null) {
+      const decided = await decide(text, findings);
+      if (decided === null) {
         // A withheld request is counted as withheld and nothing else: it has no
         // findings to attribute, which is the point of withholding it.
         record([], [], true);
         reply({ kind: 'unavailable', id: msg.id, reason: 'the send was cancelled' });
         return;
       }
-      const result = substitute(text, approved, vault, msg.conversationId);
+      const result = substitute(text, decided.approved, vault, msg.conversationId);
       outTexts.push(result.sanitized);
       reverse = result.reverse;
       surfaced += result.surfaced.length;
-      record(result.applied, lastExposed, false);
+      record(result.applied, decided.exposed, false);
     }
 
     trace('sanitised, handing the body back', { tokens: Object.keys(reverse).length });

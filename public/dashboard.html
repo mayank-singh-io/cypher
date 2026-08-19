@@ -102,7 +102,9 @@ button.danger:hover{border-color:rgba(224,91,96,.5);color:#FFD9DA}
 .panels{display:grid;gap:16px}
 
 /* Trend. Bars are days; there is nothing finer to draw. */
-.chart{width:100%;height:132px;display:block;overflow:visible}
+/* Height follows the viewBox aspect. A fixed height plus non-uniform scaling was
+   stretching the date labels. */
+.chart{width:100%;height:auto;display:block;overflow:visible}
 .chart .bar{fill:var(--indigo);opacity:.85;transition:opacity .2s}
 .chart .bar.none{fill:rgba(255,255,255,.07)}
 .chart .bar:hover{opacity:1;fill:var(--cyan)}
@@ -114,7 +116,7 @@ button.danger:hover{border-color:rgba(224,91,96,.5);color:#FFD9DA}
 /* Rows are CATEGORIES, not events. The reference used this same treatment for a
    timestamped per-finding log; the visual survives, the granularity does not. */
 .tbl{border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.th,.tr{display:grid;grid-template-columns:1.5fr .7fr .7fr .7fr .8fr;gap:10px;padding:11px 14px;align-items:center}
+.th,.tr{display:grid;grid-template-columns:1.4fr .6fr .6fr .8fr .7fr .7fr;gap:10px;padding:11px 14px;align-items:center}
 .th{
   font:500 8.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text-4);
   background:rgba(255,255,255,.028);border-bottom:1px solid var(--line);
@@ -123,14 +125,17 @@ button.danger:hover{border-color:rgba(224,91,96,.5);color:#FFD9DA}
 .tr:last-child{border-bottom:0}
 .tr .cat{color:var(--text);letter-spacing:.02em}
 .tr .num{font-variant-numeric:tabular-nums}
-.tr .delta.down{color:var(--emerald)}
-.tr .delta.up{color:var(--amber)}
+/* Direction, not a verdict: a rise in redactions is not self-evidently worse. */
+.tr .delta.moved{color:var(--text-2)}
 .tr .delta.flat{color:var(--text-4)}
 .tr .over{color:var(--indigo)}
 .tr .over.none{color:var(--text-4)}
-@media(max-width:700px){
+@media(max-width:760px){
+  /* Keep category, 30-day total and overrides; drop the week-on-week columns. */
   .th,.tr{grid-template-columns:1.4fr .8fr .8fr;gap:8px}
-  .th span:nth-child(4),.tr span:nth-child(4),.th span:nth-child(5),.tr span:nth-child(5){display:none}
+  .th span:nth-child(2),.tr span:nth-child(2),
+  .th span:nth-child(3),.tr span:nth-child(3),
+  .th span:nth-child(4),.tr span:nth-child(4){display:none}
 }
 
 .note{

@@ -2,7 +2,6 @@ import type { Category, Severity } from '../types.js';
 import { SAMPLE_TEXT } from './sample-text.js';
 import {
   POLICY_VERSION,
-  type Policy,
   type PolicyProblem,
   type PolicyRule,
   type PolicyTerm,

@@ -1,3 +1,4 @@
+import { toCsv } from '../engine/stats/export.js';
 import { coerce, summarise, type CategoryTotal, type Summary } from '../engine/stats/rollup.js';
 import { STATS_KEY, emptyRollup, localDate, type Rollup } from '../engine/stats/types.js';
 
@@ -54,7 +55,9 @@ function renderTiles(s: Summary): void {
   $('tiles').replaceChildren(
     ...tiles.map(({ n, l, cls }) => {
       const el = document.createElement('div');
-      el.className = `tile glass${cls ? ` ${cls}` : ''}`;
+      // Deliberately not also .glass: .tile overrides its background and border
+      // anyway, so all that survived was a heavy 80px drop shadow under a small box.
+      el.className = `tile${cls ? ` ${cls}` : ''}`;
       const num = document.createElement('div');
       num.className = 'n';
       num.textContent = n;
@@ -89,7 +92,9 @@ function renderChart(s: Summary): void {
   const root = svg('svg');
   root.setAttribute('class', 'chart');
   root.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  root.setAttribute('preserveAspectRatio', 'none');
+  // No preserveAspectRatio="none": it stretched the date labels horizontally along
+  // with the bars, which distorts the glyphs. Uniform scaling, and the CSS lets the
+  // height follow from the viewBox aspect.
   root.setAttribute('role', 'img');
   root.setAttribute(
     'aria-label',
@@ -142,11 +147,19 @@ function renderChart(s: Summary): void {
       : `Peak ${peak} in a day. One bar per day — there is nothing finer recorded.`;
 }
 
+/**
+ * Direction without a verdict.
+ *
+ * The first version coloured a rise amber and a fall emerald, which asserts that
+ * more redaction is worse -- exactly the judgement the caveat below the table says
+ * cannot be made from these numbers. A rise may be more sensitive work or a better
+ * detector. So the arrow shows which way it moved and the colour stays neutral.
+ */
 function deltaCell(row: CategoryTotal): { text: string; cls: string } {
   if (row.previous7 === 0 && row.last7 === 0) return { text: '—', cls: 'flat' };
   const change = row.last7 - row.previous7;
   if (change === 0) return { text: 'level', cls: 'flat' };
-  return { text: `${change > 0 ? '+' : '−'}${Math.abs(change)}`, cls: change > 0 ? 'up' : 'down' };
+  return { text: `${change > 0 ? '▲' : '▼'} ${Math.abs(change)}`, cls: 'moved' };
 }
 
 function renderTable(s: Summary): void {
@@ -174,7 +187,14 @@ function renderTable(s: Summary): void {
 
   const head = document.createElement('div');
   head.className = 'th';
-  for (const h of ['Category', 'Last 7', 'Prev 7', 'Change', `${s.windowDays}d total`]) {
+  for (const h of [
+    'Category',
+    'Last 7',
+    'Prev 7',
+    'Change',
+    `${s.windowDays}d total`,
+    'As typed',
+  ]) {
     const el = document.createElement('span');
     el.textContent = h;
     head.append(el);
@@ -192,6 +212,9 @@ function renderTable(s: Summary): void {
       [nf.format(row.previous7), 'num'],
       [d.text, `num delta ${d.cls}`],
       [nf.format(row.total), 'num'],
+      // A column, not a tooltip. This is the tuning signal the counts exist for,
+      // and a hover title is invisible on a touch device and to anyone skimming.
+      [nf.format(row.sentAsTyped), `num over${row.sentAsTyped === 0 ? ' none' : ''}`],
     ];
     for (const [text, cls] of cells) {
       const el = document.createElement('span');
@@ -200,7 +223,7 @@ function renderTable(s: Summary): void {
       tr.append(el);
     }
     if (row.sentAsTyped > 0) {
-      tr.title = `${row.sentAsTyped} sent as typed — a category overridden often is a rule worth tuning`;
+      tr.title = `${row.sentAsTyped} of these were sent as typed — a category overridden often is a rule worth tuning`;
     }
     tbl.append(tr);
   }
@@ -213,6 +236,7 @@ function renderFooter(s: Summary, rollup: Rollup): void {
   $('footer').textContent =
     `${days} day${days === 1 ? '' : 's'} of counts retained · ` +
     `${s.withheld} request${s.withheld === 1 ? '' : 's'} withheld in the window · ` +
+    'includes low-severity values replaced silently, which the in-page badge does not count · ' +
     'no timestamps, no hostnames, no content';
   $('range').textContent = `${s.from} → ${s.to}`;
 }
@@ -230,19 +254,6 @@ function download(name: string, mime: string, body: string): void {
   a.download = name;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-function toCsv(rollup: Rollup): string {
-  const rows = [['date', 'category', 'high', 'medium', 'low', 'sent_as_typed']];
-  for (const date of Object.keys(rollup.days).sort()) {
-    for (const [category, c] of Object.entries(rollup.days[date]!)) {
-      rows.push([date, category, c.high, c.medium, c.low, c.sentAsTyped].map(String));
-    }
-  }
-  for (const date of Object.keys(rollup.withheldByDay).sort()) {
-    rows.push([date, 'WITHHELD_REQUESTS', '', '', '', String(rollup.withheldByDay[date])]);
-  }
-  return rows.map((r) => r.join(',')).join('\n');
 }
 
 // ---- boot ------------------------------------------------------------------
