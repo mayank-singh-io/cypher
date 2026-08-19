@@ -2,7 +2,7 @@ CYPHER DETECTION REPORT
 ------------------------------------------------------------------------------
 corpus        44 documents, 16,761 characters
 engine        Layer 1 (patterns + checksums) + Layer 2 (gazetteer + anchors)
-              + Government Mode: 4 rules from "PWD Division II, Lucknow"
+              + Government Mode: 12 rules from "PWD Division II, Lucknow"
 clean docs    20 carry no labels and must produce nothing
 
 No percentage is published. Counts are raw and the corpus is committed, so
@@ -225,8 +225,8 @@ THE USER WE MUST NOT ANNOY
 
 LATENCY ON THIS CORPUS  (G5, per document)
 ------------------------------------------------------------------------------
-  median per document   0.028 ms
-  slowest document      0.075 ms at 0.48 KB
-  per KB                0.074 ms/KB
+  median per document   0.038 ms
+  slowest document      0.171 ms at 0.48 KB
+  per KB                0.101 ms/KB
   budget                Layer 1 under 5 ms  -> MET
 

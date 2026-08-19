@@ -53,9 +53,38 @@ export interface Finding {
 
 export interface Detector {
   readonly name: string;
-  /** Must be synchronous-fast (Layer 1) or awaitable (Layer 2+). Never networked. */
-  detect(text: string): Finding[] | Promise<Finding[]>;
+
+  /**
+   * Whether a failure here withholds the request.
+   *
+   * C4 says failure is loud and never open, and that stays true for the detectors
+   * that constitute the guarantee: if Layer 1, Layer 2 or a department policy throws,
+   * the prompt is withheld rather than sent half-checked.
+   *
+   * An additive detector is different. A semantic pass that crashes should cost the
+   * user semantic detection and nothing else -- degrading to "no semantic detection",
+   * never to "no detection". Its findings are dropped, the failure is logged loudly,
+   * and the send proceeds on Layer 1 and Layer 2.
+   *
+   * Optional, and **absent means critical**. A new detector is fail-closed unless it
+   * deliberately opts out, so nobody makes protection best-effort by forgetting a
+   * field.
+   */
+  readonly critical?: boolean;
+
+  /**
+   * Never networked, on any path.
+   *
+   * `prior` carries findings from detectors that already ran, for a detector that
+   * needs them -- co-occurrence needs Layer 2's ORG and PLACE spans and cannot
+   * recompute them honestly. Layer 1 and Layer 2 ignore it, so adding it costs
+   * existing detectors nothing and removability is unaffected.
+   */
+  detect(text: string, prior?: readonly Finding[]): Finding[] | Promise<Finding[]>;
 }
+
+/** Absent means critical: a detector is fail-closed unless it says otherwise. */
+export const isCritical = (d: Detector): boolean => d.critical !== false;
 
 export const SEVERITY_RANK: Record<Severity, number> = { high: 3, medium: 2, low: 1 };
 

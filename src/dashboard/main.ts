@@ -233,9 +233,15 @@ function renderTable(s: Summary): void {
 
 function renderFooter(s: Summary, rollup: Rollup): void {
   const days = Object.keys(rollup.days).length;
+  const degradedNote =
+    s.degraded > 0
+      ? `${s.degraded} prompt${s.degraded === 1 ? '' : 's'} where an additive detector was skipped · `
+      : '';
+
   $('footer').textContent =
     `${days} day${days === 1 ? '' : 's'} of counts retained · ` +
     `${s.withheld} request${s.withheld === 1 ? '' : 's'} withheld in the window · ` +
+    degradedNote +
     'includes low-severity values replaced silently, which the in-page badge does not count · ' +
     'no timestamps, no hostnames, no content';
   $('range').textContent = `${s.from} → ${s.to}`;

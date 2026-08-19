@@ -9,6 +9,7 @@ import {
   watchPolicy,
 } from '../engine/index.js';
 import { DEFAULT_PREFS, readPrefs, watchPrefs, type UserPrefs } from '../engine/prefs/read.js';
+import { DetectionLane } from '../engine/lane.js';
 import { localDate, type StatsDelta } from '../engine/stats/types.js';
 import type { Detector, Finding } from '../engine/types.js';
 import { substitute } from '../engine/twin/substitute.js';
@@ -62,6 +63,18 @@ import {
   let detectors: Detector[] = DETECTORS;
   let departmentAllow: readonly string[] = [];
   let prefs: UserPrefs = DEFAULT_PREFS;
+
+  /**
+   * The idle lane, for additive detectors that cannot answer at submit speed.
+   *
+   * Empty in the shipped build: there are no additive detectors yet. It is wired now
+   * so the submit path already reads a cache rather than gaining an await later, and
+   * so the shape is exercised by tests before anything depends on it.
+   *
+   * The submit path never awaits this. Whatever is ready is used; whatever is not is
+   * absent, which makes these findings best-effort by construction.
+   */
+  const lane = new DetectionLane({ detectors: [] });
 
   async function reloadPolicy(): Promise<void> {
     const validated = await loadPolicy();
@@ -175,7 +188,12 @@ import {
    * does not exist anywhere to be persisted by accident. Categories and severities
    * only -- no values, and no hostname, even though this code obviously knows one.
    */
-  function record(replaced: Finding[], exposed: Finding[], withheld: boolean): void {
+  function record(
+    replaced: Finding[],
+    exposed: Finding[],
+    withheld: boolean,
+    degraded = false,
+  ): void {
     postStats({
       kind: 'record',
       delta: {
@@ -183,6 +201,7 @@ import {
         replaced: replaced.map((f) => ({ category: f.category, severity: f.severity })),
         sentAsTyped: exposed.map((f) => f.category),
         withheld,
+        ...(degraded ? { degraded: true } : {}),
       } satisfies StatsDelta,
     });
   }
@@ -256,17 +275,34 @@ import {
     let surfaced = 0;
 
     for (const text of msg.texts) {
-      const { findings } = detect(text, detectors, [...departmentAllow, ...prefs.allow]);
+      const sync = detect(text, detectors, [...departmentAllow, ...prefs.allow]);
+
+      // Read, never awaited. A lane pass that has not finished contributes nothing
+      // rather than delaying the send.
+      const ready = lane.readyFor(text);
+      const findings = [...sync.findings, ...ready.findings];
+      const degraded = [...sync.degraded, ...ready.degraded];
+
+      if (degraded.length > 0) {
+        // Loud, and counted. Protection is degraded but present: Layer 1 and Layer 2
+        // findings are all here. A detector that quietly stopped working must never
+        // look like one that found nothing.
+        traceFault('a detector was skipped; semantic detection is degraded', {
+          detectors: degraded.map((d) => d.detector),
+        });
+      }
+
       trace('detected', {
         chars: text.length,
         findings: findings.length,
+        fromLane: ready.findings.length,
         categories: [...new Set(findings.map((f) => f.category))],
       });
       const decided = await decide(text, findings);
       if (decided === null) {
         // A withheld request is counted as withheld and nothing else: it has no
         // findings to attribute, which is the point of withholding it.
-        record([], [], true);
+        record([], [], true, degraded.length > 0);
         reply({ kind: 'unavailable', id: msg.id, reason: 'the send was cancelled' });
         return;
       }
@@ -274,7 +310,7 @@ import {
       outTexts.push(result.sanitized);
       reverse = result.reverse;
       surfaced += result.surfaced.length;
-      record(result.applied, decided.exposed, false);
+      record(result.applied, decided.exposed, false, degraded.length > 0);
     }
 
     trace('sanitised, handing the body back', { tokens: Object.keys(reverse).length });
@@ -317,6 +353,9 @@ import {
     'pagehide',
     () => {
       vault.clear();
+      // The lane caches findings derived from the prompt, so it dies with the page for
+      // the same reason the vault does.
+      lane.clear();
       stopWatchingSubmit();
     },
     { once: true },

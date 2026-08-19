@@ -52,6 +52,16 @@ export interface Rollup {
    * to attribute -- that is the point of withholding it.
    */
   withheldByDay: Record<string, number>;
+  /**
+   * Prompts on which an additive detector failed and was skipped, per day.
+   *
+   * A non-critical failure degrades protection without withholding anything, which
+   * is deliberate -- but it must not be invisible. A detector that quietly stops
+   * working would otherwise look exactly like one that keeps finding nothing, and
+   * that is the confusion this whole product is built to avoid. Counted per day and
+   * never per detector-per-event, for the same reason nothing else here is.
+   */
+  degradedByDay: Record<string, number>;
 }
 
 /**
@@ -66,6 +76,8 @@ export interface StatsDelta {
   replaced: Array<{ category: Category; severity: Severity }>;
   sentAsTyped: Category[];
   withheld: boolean;
+  /** True when an additive detector failed on this prompt and was skipped. */
+  degraded?: boolean;
 }
 
 export const emptyCounts = (): CategoryCounts => ({
@@ -79,6 +91,7 @@ export const emptyRollup = (): Rollup => ({
   version: ROLLUP_VERSION,
   days: {},
   withheldByDay: {},
+  degradedByDay: {},
 });
 
 /** Local calendar date, not UTC: a day should mean the user's day. */

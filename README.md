@@ -50,12 +50,13 @@ unproven until someone repeats the payload inspection on claude.ai.
 | M6 — Government Mode policy files | **done** |
 | M7 — Claude adapter | **done** |
 | Dashboard — aggregate-only, local, manual export | **done** |
+| Layer 3 — scoped; (1) shipped, (2) closed on evidence, (3) via policy, prerequisites in | **see `docs/layer3-scope.md`** |
 
 ## Run it
 
 ```sh
 npm install
-npm run verify     # typecheck + 270 tests + build + C1 gate
+npm run verify     # typecheck + 314 tests + build + C1 gate
 npm run corpus     # G3 detection report over the 40-document corpus
 npm run calibrate  # measured basis for the codename-breadth threshold
 npm run bench      # Layer 1 latency by input size

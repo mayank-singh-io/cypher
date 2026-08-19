@@ -199,6 +199,49 @@ describe('merge and prune', () => {
   });
 });
 
+describe('degraded prompts are counted, and stay aggregate', () => {
+  const today = '2026-08-19';
+
+  it('counts a prompt where an additive detector was skipped', () => {
+    const r = build([
+      day(today, { replaced: [{ category: 'PAN', severity: 'high' }], degraded: true }),
+      day(today, { degraded: true }),
+    ]);
+    expect(r.degradedByDay[today]).toBe(2);
+    expect(summarise(r, today, 30).degraded).toBe(2);
+  });
+
+  it('records which day, and nothing about which detector or when', () => {
+    // The reason a Layer 3 outage is visible at all is so it cannot look like a
+    // detector that keeps finding nothing. That does not license a per-event log: the
+    // counter is a number per day, exactly like withheld.
+    const r = build([day(today, { degraded: true })]);
+    expect(r.degradedByDay).toEqual({ [today]: 1 });
+    for (const k of Object.keys(r.degradedByDay)) expect(k).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('keeps the day visible so the trend shows no gap', () => {
+    // A prompt that only degraded still happened; the trend must not imply silence.
+    const r = build([day(today, { degraded: true })]);
+    expect(r.days[today]).toEqual({});
+    expect(summarise(r, today, 30).empty).toBe(false);
+  });
+
+  it('is pruned with everything else', () => {
+    const old = shiftDate(today, -RETENTION_DAYS);
+    const r = build([day(old, { degraded: true }), day(today, { degraded: true })]);
+    const pruned = prune(r, today);
+    expect(pruned.degradedByDay[old]).toBeUndefined();
+    expect(pruned.degradedByDay[today]).toBe(1);
+  });
+
+  it('survives a stored value written before the field existed', () => {
+    // An older rollup has no degradedByDay at all.
+    const cleaned = coerce({ version: 1, days: {}, withheldByDay: { [today]: 1 } });
+    expect(cleaned.degradedByDay).toEqual({});
+  });
+});
+
 describe('the derived views agree with the counts they summarise', () => {
   const today = '2026-08-19';
   const rollup = build([

@@ -54,7 +54,91 @@
       "literal": "Project Gomti Riverfront Phase III",
       "description_note": "Internal codenames are exactly what no shipped rule can know.",
       "ignoreCase": true
+    },
+
+    {
+      "id": "phrase-not-leave-dept",
+      "category": "ORG",
+      "severity": "medium",
+      "literal": "should not leave the department",
+      "ignoreCase": true
+    },
+    {
+      "id": "phrase-not-leave-dept-contracted",
+      "category": "ORG",
+      "severity": "medium",
+      "literal": "shouldn't leave the department",
+      "ignoreCase": true
+    },
+    {
+      "id": "phrase-internal-circulation",
+      "category": "ORG",
+      "severity": "medium",
+      "literal": "for internal circulation only",
+      "ignoreCase": true
+    },
+    {
+      "id": "phrase-do-not-forward",
+      "category": "ORG",
+      "severity": "medium",
+      "literal": "do not forward this",
+      "ignoreCase": true
+    },
+    {
+      "id": "phrase-between-us",
+      "category": "ORG",
+      "severity": "medium",
+      "literal": "keep this between us",
+      "ignoreCase": true
+    },
+    {
+      "id": "phrase-not-for-public",
+      "category": "ORG",
+      "severity": "medium",
+      "literal": "not for public release",
+      "ignoreCase": true
+    },
+    {
+      "id": "marking-restricted-internal",
+      "category": "ORG",
+      "severity": "high",
+      "literal": "RESTRICTED - INTERNAL"
+    },
+    {
+      "id": "marking-official-use-only",
+      "category": "ORG",
+      "severity": "high",
+      "literal": "OFFICIAL USE ONLY",
+      "ignoreCase": true
     }
+  ],
+
+  "_phrase_comment": [
+    "Classification-adjacent phrasing -- sub-problem (3) of the Layer 3 brief. Language",
+    "implying restricted status WITHOUT a formal marking: 'shouldn't leave the",
+    "department', 'keep this between us'.",
+    "",
+    "It needs no new detector. Terms already match literal phrases, so this is a",
+    "policy-layer concern exactly as the brief said -- and it belongs there for a",
+    "sharper reason than being easy: WHICH phrasings count is a departmental judgement.",
+    "A list shipped in the extension would be both incomplete, because the tail is",
+    "long, and presumptuous, because one office's 'keep this between us' is another's",
+    "ordinary courtesy.",
+    "",
+    "Two honest limitations of doing it this way.",
+    "",
+    "First, the ACTION is wrong-shaped. A phrase like this is a document-level signal,",
+    "so redacting the words themselves is odd: the sentence 'this shouldn't leave the",
+    "department' becomes 'this [ORG_1]'. It protects nothing that was not already",
+    "protected and it reads strangely. What such a match really wants is an advisory --",
+    "flag the prompt, redact nothing -- and that needs a change to the Finding contract",
+    "which is deliberately not built. Medium severity means it surfaces in the pre-send",
+    "preview, where a person can simply send it as typed, so the wrong shape costs one",
+    "click rather than protection.",
+    "",
+    "Second, exact phrases only. 'must not leave this office' will not match. Departments",
+    "should expect to add their own wording, and the breadth check will refuse anything",
+    "common enough to be noise."
   ],
 
   "allow": [

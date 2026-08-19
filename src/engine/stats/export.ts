@@ -18,6 +18,7 @@ export const CSV_HEADER = [
   'low',
   'sent_as_typed',
   'withheld_requests',
+  'degraded_prompts',
 ] as const;
 
 /**
@@ -32,7 +33,7 @@ export function toCsv(rollup: Rollup): string {
     for (const [category, c] of Object.entries(rollup.days[date]!).sort(([a], [b]) =>
       a.localeCompare(b),
     )) {
-      rows.push([date, category, c.high, c.medium, c.low, c.sentAsTyped, ''].map(String));
+      rows.push([date, category, c.high, c.medium, c.low, c.sentAsTyped, '', ''].map(String));
     }
   }
 
@@ -40,7 +41,14 @@ export function toCsv(rollup: Rollup): string {
   // category column empty rather than a fake category.
   for (const date of Object.keys(rollup.withheldByDay).sort()) {
     const n = rollup.withheldByDay[date]!;
-    if (n > 0) rows.push([date, '', '', '', '', '', String(n)]);
+    if (n > 0) rows.push([date, '', '', '', '', '', String(n), '']);
+  }
+
+  // Its own column and its own row shape, for the reason withheld has one: a reader
+  // summing a column must never pick up a different kind of event.
+  for (const date of Object.keys(rollup.degradedByDay ?? {}).sort()) {
+    const n = rollup.degradedByDay[date]!;
+    if (n > 0) rows.push([date, '', '', '', '', '', '', String(n)]);
   }
 
   return rows.map((r) => r.join(',')).join('\n');

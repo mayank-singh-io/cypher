@@ -50,11 +50,16 @@ export function merge(current: Rollup, delta: StatsDelta): Rollup {
     withheldByDay[delta.date] = (withheldByDay[delta.date] ?? 0) + 1;
   }
 
+  const degradedByDay = { ...current.degradedByDay };
+  if (delta.degraded) {
+    degradedByDay[delta.date] = (degradedByDay[delta.date] ?? 0) + 1;
+  }
+
   // A withheld request with no findings still needs its day to exist, so the
   // trend does not show a gap where a refusal happened.
-  if (Object.keys(day).length > 0 || delta.withheld) days[delta.date] = day;
+  if (Object.keys(day).length > 0 || delta.withheld || delta.degraded) days[delta.date] = day;
 
-  return { version: ROLLUP_VERSION, days, withheldByDay };
+  return { version: ROLLUP_VERSION, days, withheldByDay, degradedByDay };
 }
 
 /** Drop anything older than the retention window, counting back from `today`. */
@@ -67,6 +72,9 @@ export function prune(rollup: Rollup, today: string, days = RETENTION_DAYS): Rol
     days: Object.fromEntries(Object.entries(rollup.days).filter(([d]) => keep(d))),
     withheldByDay: Object.fromEntries(
       Object.entries(rollup.withheldByDay).filter(([d]) => keep(d)),
+    ),
+    degradedByDay: Object.fromEntries(
+      Object.entries(rollup.degradedByDay ?? {}).filter(([d]) => keep(d)),
     ),
   };
 }
@@ -94,12 +102,21 @@ export function coerce(raw: unknown): Rollup {
     days[date] = clean;
   }
 
-  const withheldByDay: Record<string, number> = {};
-  for (const [date, n] of Object.entries(r.withheldByDay ?? {})) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) withheldByDay[date] = num(n);
-  }
+  const perDay = (src: unknown): Record<string, number> => {
+    const out: Record<string, number> = {};
+    if (typeof src !== 'object' || src === null) return out;
+    for (const [date, n] of Object.entries(src)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) out[date] = num(n);
+    }
+    return out;
+  };
 
-  return { version: ROLLUP_VERSION, days, withheldByDay };
+  return {
+    version: ROLLUP_VERSION,
+    days,
+    withheldByDay: perDay(r.withheldByDay),
+    degradedByDay: perDay(r.degradedByDay),
+  };
 }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
@@ -111,6 +128,7 @@ export interface DayTotal {
   replaced: number;
   sentAsTyped: number;
   withheld: number;
+  degraded: number;
 }
 
 export interface CategoryTotal {
@@ -130,6 +148,15 @@ export interface Summary {
   high: number;
   sentAsTyped: number;
   withheld: number;
+  /**
+   * Prompts on which an additive detector was skipped.
+   *
+   * Surfaced so an outage is discoverable after the fact. It is deliberately NOT a
+   * warning banner: the banner means Cypher is not confirmed working, and when
+   * Layer 1 and Layer 2 are demonstrably working that would be a false alarm and
+   * would teach people to ignore it.
+   */
+  degraded: number;
   /** True when there is nothing at all. Drives the zero state. */
   empty: boolean;
   windowDays: number;
@@ -151,7 +178,13 @@ export function summarise(rollup: Rollup, today: string, windowDays = 30): Summa
       replaced += replacedIn(counts);
       sentAsTyped += counts.sentAsTyped;
     }
-    return { date, replaced, sentAsTyped, withheld: rollup.withheldByDay[date] ?? 0 };
+    return {
+      date,
+      replaced,
+      sentAsTyped,
+      withheld: rollup.withheldByDay[date] ?? 0,
+      degraded: rollup.degradedByDay?.[date] ?? 0,
+    };
   });
 
   const cutoff7 = shiftDate(today, -6);
@@ -178,6 +211,7 @@ export function summarise(rollup: Rollup, today: string, windowDays = 30): Summa
   const replaced = trend.reduce((n, d) => n + d.replaced, 0);
   const sentAsTyped = trend.reduce((n, d) => n + d.sentAsTyped, 0);
   const withheld = trend.reduce((n, d) => n + d.withheld, 0);
+  const degraded = trend.reduce((n, d) => n + d.degraded, 0);
   const high = categories.reduce((n, c) => n + c.high, 0);
 
   return {
@@ -187,7 +221,8 @@ export function summarise(rollup: Rollup, today: string, windowDays = 30): Summa
     high,
     sentAsTyped,
     withheld,
-    empty: replaced === 0 && sentAsTyped === 0 && withheld === 0,
+    degraded,
+    empty: replaced === 0 && sentAsTyped === 0 && withheld === 0 && degraded === 0,
     windowDays,
     from,
     to: today,

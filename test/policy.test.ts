@@ -140,6 +140,51 @@ describe('policy validation refuses, and says why', () => {
   });
 });
 
+describe('sub-problem (3): classification-adjacent phrasing needs no new detector', () => {
+  // The Layer 3 brief placed this in the policy layer. It is already there: terms match
+  // literal phrases, so "shouldn't leave the department" works with no new code. These
+  // tests exist to prove that claim rather than assert it.
+  const validated = validatePolicy(EXAMPLE);
+  const stack = [new PolicyDetector(validated)];
+  const hit = (text: string) =>
+    detect(text, stack).findings.map((f) => `${f.detector}:${f.text}`);
+
+  it('catches phrasing that implies restriction with no marking present', () => {
+    expect(hit("Note that this shouldn't leave the department under any circumstances.")).toEqual(
+      expect.arrayContaining([expect.stringContaining("shouldn't leave the department")]),
+    );
+    expect(hit('Draft attached, for internal circulation only.')).toEqual(
+      expect.arrayContaining([expect.stringContaining('for internal circulation only')]),
+    );
+    expect(hit('Please keep this between us for now.')).toEqual(
+      expect.arrayContaining([expect.stringContaining('keep this between us')]),
+    );
+  });
+
+  it('catches a formal marking too, at higher severity', () => {
+    const found = detect('OFFICIAL USE ONLY — draft noting attached', stack).findings;
+    expect(found.find((f) => /official use only/i.test(f.text))?.severity).toBe('high');
+  });
+
+  it('surfaces the phrase, so a person can send it as typed', () => {
+    // The action is admittedly wrong-shaped -- redacting the words protects nothing --
+    // so medium severity is the honest setting: it appears in the pre-send preview,
+    // where one click sends it as typed. It is never silently mangled.
+    const found = detect("this shouldn't leave the department", stack).findings;
+    expect(found[0]?.severity).toBe('medium');
+  });
+
+  it('matches exact wording only, which is the limitation to know about', () => {
+    // A paraphrase is not caught. Departments add their own wording; the breadth check
+    // refuses anything common enough to be noise.
+    expect(hit('this must not leave this office')).toEqual([]);
+  });
+
+  it('does not fire on ordinary prose that merely mentions departments', () => {
+    expect(hit('The department will circulate the agenda to all sections.')).toEqual([]);
+  });
+});
+
 describe('term and allow-list floors are separate, and asymmetric on purpose', () => {
   const term = (literal: string, over: Record<string, unknown> = {}) =>
     validatePolicy(

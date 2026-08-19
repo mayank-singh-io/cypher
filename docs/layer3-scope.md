@@ -6,8 +6,9 @@ Status as of 2026-08-19.
 |---|---|
 | **(a)** anchor extension | **Done.** Shipped as ordinary Layer 2 work, measured per rule. Not Layer 3. |
 | **(b)** negative-event + org/place co-occurrence | **Closed for now.** The wide formulation is dead on evidence; the narrow one is unevaluable without annotators. See section 5. |
-| **(c)** classification-adjacent phrasing | **Held.** Detection is trivial; it waits on the advisory contract. |
-| the advisory contract | **Held.** Its only justification is (b) and (c), and (b) is blocked. |
+| **(c)** classification-adjacent phrasing | **Shipped** through Government Mode terms. Wrong-shaped action noted. |
+| the advisory contract | **Held.** Its only justification is (b) and (c); (b) is closed and (c) ships without it. |
+| **prerequisites** | **Shipped.** Async lane, failure isolation, detector composition. |
 
 The original spec put a Layer 3 context classifier under *"out of scope — building
 these is a defect, not initiative"*, calling it *"the one most likely to consume the
@@ -16,6 +17,49 @@ that was never Layer 3 at all from the part that genuinely is, and then decline 
 build the genuine part until it can be judged.
 
 ---
+
+## 0. The prerequisites, and two defects they fixed
+
+The brief's Layer 3 constraints turned out to be where the work was, and two of them
+were violated by the engine before Layer 3 was contemplated.
+
+**The pipeline cast promises away.** `detect()` did
+`detectors.flatMap((d) => d.detect(text) as Finding[])`. The `Detector` interface
+advertises `Promise<Finding[]>` and its own comment said "awaitable (Layer 2+)", but an
+async detector's promise was spread into the findings array as a fake finding with an
+undefined category and undefined offsets. Silent corruption that nothing typed and no
+test caught.
+
+**One detector throwing took down all detection.** The throw propagated out of
+`detect()`, `handleSanitize` caught it, and the request was withheld. A Layer 3 bug
+would have meant every prompt withheld -- exactly the "no detection" outcome the brief
+prohibits.
+
+### What was built
+
+- **Two entry points, not one async one.** `detect()` stays synchronous and *refuses* a
+  promise rather than unwrapping it; `detectAsync()` awaits. Making the submit path
+  async would have made every send hostage to the slowest detector in the array, which
+  is the failure the constraint is guarding against, so a single async entry point would
+  have satisfied the letter and broken the intent.
+- **`critical` on `Detector`, absent meaning critical.** Layer 1, Layer 2 and policy
+  fail closed and withhold, unchanged. An additive detector is dropped, logged loudly,
+  and the send proceeds. Defaulting to critical means nobody makes protection
+  best-effort by forgetting a field.
+- **`prior` as an optional second argument**, so a dependent detector composes instead
+  of recomputing. Layer 1 and Layer 2 ignore it; removability is untouched.
+- **`src/engine/lane.ts`** -- the idle lane. Debounced pass over the composer, cached by
+  text hash, **read and never awaited** at submit. A pass that has not finished
+  contributes nothing rather than delaying anything, which makes Layer 3 findings
+  best-effort by construction. In-memory only, cleared on `pagehide` like the vault.
+- **Degradation is counted per day** and shown on the dashboard. Deliberately *not* the
+  warning banner: the banner means "Cypher isn't confirmed working", and Layer 1/2
+  demonstrably are, so showing it would be a false alarm that teaches people to ignore
+  it. But a detector that quietly stopped working must never look like one that keeps
+  finding nothing.
+
+Nothing shipped is non-critical. The mechanism is proven by a deliberately throwing
+test detector, so the capability is tested before anything relies on it.
 
 ## 1. What is actually new
 
@@ -70,6 +114,17 @@ rather than shipped code.
 
 But redacting the word `RESTRICTED` from *"this document is RESTRICTED"* is pointless
 bordering on absurd. It is a document-level advisory, not a span to replace.
+
+**Shipped anyway, through the existing mechanism.** Government Mode `terms` already
+match literal phrases, so the example policy now carries `shouldn't leave the
+department`, `for internal circulation only`, `keep this between us`, `do not forward
+this`, plus the formal markings. No new detector, no new architecture, tested in
+`test/policy.test.ts`.
+
+Two limitations stated in the policy file itself rather than left to be discovered: the
+action is wrong-shaped, so these sit at **medium** severity where the pre-send preview
+offers one click to send as typed; and matching is **exact**, so `must not leave this
+office` does not fire, and departments should expect to add their own wording.
 
 ---
 
