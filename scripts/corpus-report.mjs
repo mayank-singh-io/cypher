@@ -165,8 +165,13 @@ const department = group(
   'department',
   'Declared by the department in its own policy file. Its accuracy is the',
 );
+const entropy = group(
+  'ENTROPY HEURISTIC  — the weakest evidence here, reported alone',
+  'entropy',
+  'No format and no checksum. A character-diversity score over a threshold, plus a',
+);
 
-say('WHY THESE THREE SUBTOTALS ARE NOT ADDED TOGETHER');
+say('WHY THESE SUBTOTALS ARE NOT ADDED TOGETHER');
 say(line());
 say('  Aadhaar false positives are bounded by Verhoeff: a wrong twelve-digit number');
 say('  is rejected outright. PAN false positives are bounded by nothing comparable.');
@@ -460,6 +465,7 @@ await writeFile(
         selfIdentifying: selfId,
         gazetteer,
         department,
+        entropy,
       },
       governmentMode: {
         department: policyRaw.department,

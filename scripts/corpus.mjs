@@ -28,6 +28,7 @@ export const COVERED = new Set([
   'API_KEY',
   'PRIVATE_KEY',
   'JWT',
+  'SECRET',
   'EMAIL',
   'PHONE',
   // Layer 2
@@ -59,6 +60,10 @@ export const EVIDENCE_CLASS = {
   API_KEY: 'self-identifying',
   JWT: 'self-identifying',
   EMAIL: 'self-identifying',
+  // Its own class on purpose. An entropy guess must never be reported under a heading
+  // that claims the format itself is the evidence, and its false positives must never
+  // be averaged with the vendor rules' clean record.
+  SECRET: 'entropy',
   PERSON: 'gazetteer',
   ORG: 'gazetteer',
   PLACE: 'gazetteer',
@@ -76,6 +81,7 @@ export const EVIDENCE_NOTE = {
   PRIVATE_KEY: 'literal PEM armour',
   API_KEY: 'vendor-specific prefix',
   JWT: 'three base64url segments',
+  SECRET: 'NO FORMAT AT ALL — entropy over a threshold, and a required nearby cue',
   EMAIL: 'regex only',
   PERSON: 'anchor + surname list',
   ORG: 'org tail or known name',

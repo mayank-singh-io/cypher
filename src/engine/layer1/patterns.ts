@@ -1,5 +1,6 @@
 import type { Category, Severity } from '../types.js';
 import { gstinMod36, luhn, verhoeff } from './checksums.js';
+import { looksHex, secretCandidateRe, shannon } from './entropy.js';
 
 export interface PatternRule {
   id: string;
@@ -17,6 +18,20 @@ export interface PatternRule {
   /** Severity when a validator exists, passes structurally, but is unconfirmable. */
   unvalidatedSeverity?: Severity;
   /**
+   * A heuristic that must never compete with a precise rule.
+   *
+   * `resolveOverlaps` scores a validated finding +4 against an unvalidated one's 0.3,
+   * and every vendor-prefix rule here is unvalidated because a published prefix needs
+   * no validator. So a heuristic that happens to use `validate` outranks all of them
+   * and evicts them from any span they share. That is not hypothetical: an entropy
+   * match on one base64 line inside a PEM block would evict the PRIVATE_KEY finding
+   * that covers the whole block, and a partially covered label is scored as a leak.
+   *
+   * A supplementary finding is therefore dropped whenever it overlaps a
+   * non-supplementary one. The precise rule always wins, whatever the scores say.
+   */
+  supplementary?: boolean;
+  /**
    * A nearby cue that the match is what it looks like.
    *
    * For categories with no checksum, the surrounding words are the only evidence
@@ -27,6 +42,11 @@ export interface PatternRule {
    * drawing register raising five alarms and raising none.
    */
   context?: {
+    /**
+     * Must NOT be global. `cueDistance` calls `test()` twice and nothing resets
+     * `lastIndex`, so a `/g` cue would give different answers for different matches in
+     * the same document.
+     */
     re: RegExp;
     /** Characters either side of the match that count as "nearby". */
     window: number;
@@ -35,10 +55,30 @@ export interface PatternRule {
      * window. Weaker evidence, but still evidence -- and the case that matters is
      * a table, where the column header vouches for every row while sitting far
      * outside any sensible window of row four.
+     *
+     * May also be 'drop', for a rule where a cue elsewhere in the document is not
+     * evidence about this span at all. The table rationale above depends on structure --
+     * a column header really does vouch for its rows -- and a rule with no structure to
+     * appeal to has nothing to inherit. For the entropy rule, "the word key appears
+     * three paragraphs away" would turn every content hash in a code review into a
+     * surfaced finding.
      */
-    distant: Severity;
-    /** Severity when the cue appears nowhere in the text at all. */
-    absent: Severity;
+    distant: Severity | 'drop';
+    /**
+     * Severity when the cue appears nowhere in the text at all -- or `'drop'`, the one
+     * case where a missing cue discards the finding instead of demoting it.
+     *
+     * Demoting is right wherever a silent substitution is free, which is the usual
+     * case: the value is replaced, restored, and never surfaced, so a wrong guess
+     * costs the user nothing they can see. It is NOT free when the flagged string is
+     * something the prompt is *about*. A pasted lockfile carries roughly two
+     * high-entropy candidates per KB; substituting those replaces the integrity hashes
+     * the question concerns, so the model can no longer see them and the answer gets
+     * worse for a reason the user cannot observe. `'drop'` exists for that case and
+     * should stay rare -- it trades a missed bare secret for not corrupting ordinary
+     * technical text.
+     */
+    absent: Severity | 'drop';
   };
 }
 
@@ -85,6 +125,70 @@ const SEP = String.raw`[ \t\u00A0\u2007\u2009\u202F\u2010-\u2013\u00AD\u200B-\u2
  * carries a higher FP rate than Aadhaar by construction.
  */
 const PAN_HOLDER_TYPES = new Set('ABCFGHJLPT'.split(''));
+
+/**
+ * The entropy heuristic's thresholds.
+ *
+ * These are measured, and what the measurement found is that the threshold is not the
+ * important part of this rule. `npm run calibrate:entropy` reproduces all of it.
+ *
+ * There is no boundary to discover, and the populations are INVERTED. In
+ * `package-lock.json`, `sha512-` integrity hashes measure around 5.6 bits per character
+ * -- above every genuine secret measured, the corpus's real `sk-proj-` key included at
+ * 5.07. So no threshold admits real secrets while excluding integrity hashes, and a rule
+ * built on entropy alone would be noise whatever number it used. Entropy narrows the
+ * candidate set; the nearby cue word is what actually decides. That is why the cue is
+ * required rather than a bonus, and why both `distant` and `absent` are 'drop'.
+ *
+ * The coverage curve, over 397 KB of real committed files (clean corpus documents, this
+ * repository's own source, and package-lock.json):
+ *
+ *     bar   candidates over bar   of those, cue-adjacent   positive shapes admitted
+ *     3.0                   266                        0                    8 of 8
+ *     3.2                   266                        0                    8 of 8   <- hex
+ *     3.5                   262                        0                    7 of 8
+ *     4.0                   182                        0                    5 of 8   <- base64
+ *     4.5                   172                        0                    4 of 8
+ *     5.0                   171                        0                    1 of 8
+ *     5.5                    73                        0                    0 of 8
+ *
+ * Read the third column. At every threshold the cue requirement removes 100% of what
+ * entropy admitted -- 170 of 170 in the lockfile alone. The bars below are therefore set
+ * where they cost no true positives (8 of 8 synthetic secret shapes admitted) rather
+ * than where they minimise candidates, because reducing candidates buys nothing the cue
+ * has not already bought.
+ *
+ * Two thresholds, not one, because the charset caps the score: hex cannot exceed 4.0
+ * bits/char, so a random 40-character hex secret lands near 3.7 and a single
+ * base64-tuned bar rejects every hex credential outright. Planting that -- raising the
+ * hex bar to 4.0 -- rejects all three hex shapes and fails the corpus.
+ *
+ * The limits, which no threshold fixes:
+ *
+ *   - The positives are synthetic shapes. A generated random string is high-entropy by
+ *     construction, so that column is an upper bound on this rule, not evidence about
+ *     secrets in the wild.
+ *   - A secret with no cue word near it is not detected at all. The corpus carries a
+ *     labelled example and `corpus.test.ts` names the miss, so the cost stays counted.
+ *   - The negatives are real and committed, which beats invented text, but they are one
+ *     project's worth of files.
+ */
+const SECRET_MIN_LENGTH = 28;
+const SECRET_ENTROPY_MIN = 4.0;
+const SECRET_ENTROPY_MIN_HEX = 3.2;
+
+/**
+ * The cue that has to be nearby, and it is the rule's real evidence.
+ *
+ * Non-global deliberately: `cueDistance` calls `test()` twice and never resets
+ * `lastIndex`.
+ */
+const SECRET_CUE =
+  /\b(?:secret|token|credential|password|passwd|bearer|auth|api[_-]?key|access[_-]?key|private[_-]?key|key)\b/i;
+
+/** A candidate is only interesting if its character spread is unlike ordinary text. */
+const hasSecretEntropy = (candidate: string): boolean =>
+  shannon(candidate) >= (looksHex(candidate) ? SECRET_ENTROPY_MIN_HEX : SECRET_ENTROPY_MIN);
 
 export const PATTERNS: PatternRule[] = [
   {
@@ -246,6 +350,34 @@ export const PATTERNS: PatternRule[] = [
     category: 'EMAIL',
     re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g,
     severity: 'medium',
+  },
+  {
+    /*
+     * Generic secrets: the ones with no vendor prefix to appeal to.
+     *
+     * Supplementary in the strict sense -- it yields to every precise rule it overlaps
+     * (see `supplementary`), so it can only ever add coverage that nothing else claims.
+     *
+     * The candidate shape requires a STANDALONE token rather than \b boundaries. `\b`
+     * would happily match one segment of a JWT or one component of a path, and both
+     * would then be fighting a precise rule for the span. Excluding a leading or
+     * trailing `.` is what keeps it out of `eyJ….eyJ….sig` and `a/b/c`.
+     *
+     * `absent: 'drop'` is the unusual part and is the whole design: without a cue this
+     * rule produces nothing. Entropy is a statement about character spread, and plenty
+     * of things that are not secrets have more of it than secrets do -- integrity
+     * hashes, git SHAs, content-addressed filenames, and (measured, in this repository)
+     * the mod-36 alphabet in checksums.ts at 5.17 bits/char. Substituting those is not
+     * the free action a demotion usually is: they are frequently the very thing a
+     * question is about.
+     */
+    id: 'secret-entropy',
+    category: 'SECRET',
+    supplementary: true,
+    re: secretCandidateRe(SECRET_MIN_LENGTH),
+    validate: (m) => hasSecretEntropy(m),
+    severity: 'high',
+    context: { re: SECRET_CUE, window: 60, distant: 'drop', absent: 'drop' },
   },
   {
     id: 'in-phone',

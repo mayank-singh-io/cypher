@@ -62,9 +62,10 @@ unproven until someone repeats the payload inspection on claude.ai.
 
 ```sh
 npm install
-npm run verify     # typecheck + 315 tests + build + C1 gate
-npm run corpus     # G3 detection report over the 40-document corpus
+npm run verify     # typecheck + 431 tests + build + C1 gate
+npm run corpus     # G3 detection report over the 46-document corpus
 npm run calibrate  # measured basis for the codename-breadth threshold
+npm run calibrate:entropy   # measured basis for the secret-entropy thresholds
 npm run bench      # Layer 1 latency by input size
 ```
 
@@ -379,6 +380,66 @@ Reads pass, writes fail the build. That keeps C2 structural rather than a promis
 no future edit can start persisting a mapping through the door the rules came in
 by. All three cases are planted-violation tested, and `storage` is now the single
 permitted entry in `manifest.permissions`, with anything else still failing.
+
+### Unbranded secrets, and why the entropy threshold is not the interesting part
+
+Layer 1 had four vendor prefixes and nothing else, so a self-hosted gateway key or a
+custom token went through untouched. Two changes, deliberately separate.
+
+**The prefixes first, because they are precise.** Google `AIza`, Supabase
+`sb_secret_`/`sb_publishable_`, Slack, Stripe live keys, Anthropic, GitLab, HuggingFace
+and npm. A published prefix needs no threshold, no cue and no calibration, and it cannot
+fire on prose. This is also the honest answer to the case that prompted the work:
+Supabase's legacy anon and service keys are JWTs, which `jwt` already caught, and the
+current format is prefixed. Neither ever needed a heuristic.
+
+**Then entropy, and the measurement changed the design rather than tuning it.** The
+populations are not merely overlapping, they are **inverted**: in `package-lock.json`,
+`sha512-` integrity hashes measure about 5.6 bits per character, above every genuine
+secret measured — the corpus's real `sk-proj-` key included, at 5.07. No threshold admits
+secrets while excluding integrity hashes.
+
+There is a cleaner demonstration inside this repository. The mod-36 alphabet in
+`checksums.ts`,
+
+```
+0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ
+```
+
+scores **5.17 bits/char**, higher than the real key. Every symbol appears exactly once,
+which is what maximises the measure. Shannon entropy measures character diversity, not
+unpredictability, and those come apart precisely where it matters.
+
+So the rule is **a cue rule with an entropy filter**, not the reverse. A candidate is
+only a finding when a word like `secret`, `token`, `credential` or `api_key` sits within
+60 characters of it. Measured over 397 KB of real committed files, at every threshold
+tested the cue requirement removes **100% of what entropy admitted** — 170 of 170 in the
+lockfile. `npm run calibrate:entropy` prints the curve; the reasoning is recorded above
+the constants in `src/engine/layer1/patterns.ts`.
+
+Two consequences worth stating rather than discovering:
+
+- **A secret with no describing word near it is not detected.** That is the price of the
+  cue requirement. The corpus carries a labelled example and `test/corpus.test.ts` names
+  the miss, so a second value going quiet still fails the suite.
+- **`absent: 'drop'` contradicts a documented policy on purpose.** Elsewhere a missing
+  cue demotes rather than discards, because an unsurfaced finding is still substituted
+  and restored, so a wrong guess costs nothing visible. That reasoning fails here: a
+  pasted lockfile carries roughly two high-entropy candidates per KB, and substituting
+  them replaces the hashes the question is *about*, so the answer silently gets worse.
+  `distant` is `'drop'` too — a cue three paragraphs away vouches for nothing, and
+  allowing it would turn every content hash in a code review into a finding.
+
+`SECRET` is its own category and its own evidence class in the corpus report, never
+summed with the vendor prefixes. Filing a guess under "the format itself is the evidence"
+would flatter it with a clean record it did not earn.
+
+**One structural fix came out of this.** The category list was a hand-written union
+duplicated in four other places — the policy validator's allow-set, the corpus report's
+scope gate and evidence maps, and the enumeration proving no setting can silence a
+category. None was a `Record<Category, …>`, so the compiler pointed at none of them, and
+missing the last would have weakened a security invariant with every test still green.
+The union now derives from one runtime array, and a test ties the corpus registry to it.
 
 ### The codename-breadth threshold is a measured choice, not a boundary
 

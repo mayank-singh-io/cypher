@@ -6,9 +6,10 @@ import {
   detect,
   validatePolicy,
 } from '../src/engine/index.js';
+import { ALL_CATEGORIES } from '../src/engine/types.js';
 import type { Finding } from '../src/engine/types.js';
 // @ts-expect-error -- plain .mjs, deliberately shared with scripts/corpus-report.mjs
-import { COVERED, isCleanDocument, loadCorpus, parseDocument, scoreCorpus } from '../scripts/corpus.mjs';
+import { COVERED, EVIDENCE_CLASS, EVIDENCE_NOTE, isCleanDocument, loadCorpus, parseDocument, scoreCorpus } from '../scripts/corpus.mjs';
 
 /**
  * The corpus as a regression test, not just a report.
@@ -56,7 +57,7 @@ describe('corpus integrity', () => {
     // 40 originally, plus four added with the relational anchors: two exercising
     // them and two hard negatives ("w/o" meaning without, "Post Office",
     // "resident doctor", "village level worker").
-    expect(docs).toHaveLength(44);
+    expect(docs).toHaveLength(46);
   });
 
   it('carries enough clean documents to test the annoy-nobody case', () => {
@@ -104,11 +105,32 @@ describe('G3 — what must not regress', () => {
       .filter((r: { label: Span }) => COVERED.has(r.label.category))
       .filter((r: { label: Span }) => !allowed.has(r.label.text))
       .map((r: { doc: string; label: Span }) => `${r.doc}: ${r.label.category} "${r.label.text}"`);
-    expect(missed, 'a labelled in-scope value was not detected').toEqual([]);
+
+    // Named, not tolerated. The entropy rule requires a cue word near the candidate,
+    // because entropy alone cannot tell a credential from an integrity hash -- the
+    // hashes measure higher. The cost of that decision is exactly this: a secret sitting
+    // on its own with nothing describing it is not found. It is a labelled value in the
+    // corpus so the cost is measured every run, and it is listed here so that a SECOND
+    // value going quiet still fails this test.
+    expect(missed, 'a labelled in-scope value was not detected').toEqual([
+      'eng-13-unbranded-secrets.txt: SECRET "0x8Ff5V6JopCbFOxfvw0jCB1QpKMe1WYADZmMK9zJi"',
+    ]);
 
     expect([...allowed], 'the allow list should account for exactly one miss').toEqual([
       'ee.div2.lko@nic.in',
     ]);
+  });
+
+  it('scores every category the engine can emit', () => {
+    // scripts/corpus.mjs keeps its own COVERED / EVIDENCE_CLASS / EVIDENCE_NOTE lists,
+    // and a category missing from them does not error -- it silently disappears from the
+    // grouped tables and from report.json's subtotals. That is how a new category ships
+    // unreported. This ties the registry to the real list instead.
+    for (const category of ALL_CATEGORIES) {
+      expect(COVERED.has(category), `${category} is not in COVERED`).toBe(true);
+      expect(EVIDENCE_CLASS[category], `${category} has no evidence class`).toBeTruthy();
+      expect(EVIDENCE_NOTE[category], `${category} has no evidence note`).toBeTruthy();
+    }
   });
 
   it('finds every labelled Aadhaar, and never invents one', () => {

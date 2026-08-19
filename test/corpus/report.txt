@@ -1,9 +1,9 @@
 CYPHER DETECTION REPORT
 ------------------------------------------------------------------------------
-corpus        44 documents, 16,761 characters
+corpus        46 documents, 19,775 characters
 engine        Layer 1 (patterns + checksums) + Layer 2 (gazetteer + anchors)
               + Government Mode: 12 rules from "PWD Division II, Lucknow"
-clean docs    20 carry no labels and must produce nothing
+clean docs    21 carry no labels and must produce nothing
 
 No percentage is published. Counts are raw and the corpus is committed, so
 these numbers can be rerun and disputed. Every FP and every miss is listed.
@@ -63,7 +63,14 @@ DEPARTMENT-SUPPLIED CATEGORIES  (Government Mode)
   FILE_NO              9        9       0        0    0         0       0   department-supplied pattern
   SUBTOTAL             9        9       0        0    0         0       0   
 
-WHY THESE THREE SUBTOTALS ARE NOT ADDED TOGETHER
+ENTROPY HEURISTIC  — the weakest evidence here, reported alone
+  No format and no checksum. A character-diversity score over a threshold, plus a
+------------------------------------------------------------------------------
+  category      labelled  correct  mislab  partial   FP  FP shown   missed   evidence
+  SECRET               3        2       0        0    0         0       1   NO FORMAT AT ALL — entropy over a threshold, and a required nearby cue
+  SUBTOTAL             3        2       0        0    0         0       1   
+
+WHY THESE SUBTOTALS ARE NOT ADDED TOGETHER
 ------------------------------------------------------------------------------
   Aadhaar false positives are bounded by Verhoeff: a wrong twelve-digit number
   is rejected outright. PAN false positives are bounded by nothing comparable.
@@ -116,6 +123,7 @@ DETECTION RULES — what each rule actually contributed
   layer1:openai-key                     1        1       0        0    0         0
   layer1:pan                           20        8       0        0   12         0
   layer1:private-key                    1        1       0        0    0         0
+  layer1:secret-entropy                 2        2       0        0    0         0
   layer2:designation                   13       11       0        0    2         0
   layer2:org-by-firm-prefix             2        2       0        0    0         0
   layer2:org-by-head                    2        2       0        0    0         0
@@ -198,8 +206,9 @@ EVERY FALSE POSITIVE  (27)
 
   of these, 2 would interrupt a user; 25 are substituted silently.
 
-EVERY IN-SCOPE MISS  (1)
+EVERY IN-SCOPE MISS  (2)
 ------------------------------------------------------------------------------
+  eng-13-unbranded-secrets.txt SECRET       "0x8Ff5V6JopCbFOxfvw0jCB1QpKMe1WYADZmMK9zJi"
   gov-02-tender.txt        EMAIL        "ee.div2.lko@nic.in"   <-- removed by the department allow list, not missed
 
 MISLABELLED BUT PROTECTED  (1)
@@ -209,7 +218,7 @@ MISLABELLED BUT PROTECTED  (1)
 
 THE USER WE MUST NOT ANNOY
 ------------------------------------------------------------------------------
-  20 documents contain nothing sensitive. Several deliberately carry
+  21 documents contain nothing sensitive. Several deliberately carry
   identifier-shaped decoys: twelve-digit challan and consignment numbers that fail
   Verhoeff, PAN-shaped drawing sheet codes, IFSC-shaped part numbers, and a
   Luhn-valid sixteen-digit account number that is not a card.
@@ -225,8 +234,8 @@ THE USER WE MUST NOT ANNOY
 
 LATENCY ON THIS CORPUS  (G5, per document)
 ------------------------------------------------------------------------------
-  median per document   0.032 ms
-  slowest document      0.140 ms at 0.48 KB
-  per KB                0.086 ms/KB
+  median per document   0.040 ms
+  slowest document      0.166 ms at 1.81 KB
+  per KB                0.096 ms/KB
   budget                Layer 1 under 5 ms  -> MET
 

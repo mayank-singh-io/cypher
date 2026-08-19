@@ -14,6 +14,7 @@
     "bench": "node scripts/bench.mjs",
     "corpus": "node scripts/corpus-report.mjs",
     "calibrate": "node scripts/calibrate-terms.mjs",
+    "calibrate:entropy": "node scripts/calibrate-entropy.mjs",
     "probe:cooccurrence": "node scripts/probe-cooccurrence.mjs"
   },
   "devDependencies": {

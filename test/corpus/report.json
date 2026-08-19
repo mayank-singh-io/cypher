@@ -1,6 +1,6 @@
 {
-  "documents": 44,
-  "characters": 16761,
+  "documents": 46,
+  "characters": 19775,
   "subtotals": {
     "checksum": {
       "labelled": 24,
@@ -46,6 +46,15 @@
       "fp": 0,
       "fpShown": 0,
       "fn": 0
+    },
+    "entropy": {
+      "labelled": 3,
+      "tp": 2,
+      "miscat": 0,
+      "partial": 0,
+      "fp": 0,
+      "fpShown": 0,
+      "fn": 1
     }
   },
   "governmentMode": {
@@ -447,6 +456,11 @@
     }
   ],
   "inScopeMisses": [
+    {
+      "doc": "eng-13-unbranded-secrets.txt",
+      "category": "SECRET",
+      "text": "0x8Ff5V6JopCbFOxfvw0jCB1QpKMe1WYADZmMK9zJi"
+    },
     {
       "doc": "gov-02-tender.txt",
       "category": "EMAIL",

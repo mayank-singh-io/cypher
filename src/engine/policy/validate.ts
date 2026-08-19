@@ -1,3 +1,4 @@
+import { ALL_CATEGORIES } from '../types.js';
 import type { Category, Severity } from '../types.js';
 import { SAMPLE_TEXT } from './sample-text.js';
 import {
@@ -8,10 +9,9 @@ import {
   type ValidatedPolicy,
 } from './types.js';
 
-const CATEGORIES = new Set<Category>([
-  'AADHAAR', 'PAN', 'CARD', 'GSTIN', 'IFSC', 'API_KEY', 'PRIVATE_KEY', 'JWT',
-  'EMAIL', 'PHONE', 'FILE_NO', 'PERSON', 'ORG', 'PLACE', 'DESIGNATION',
-]);
+// Derived, not restated: a department could otherwise be silently refused a category
+// the engine supports, because this list had drifted from the union.
+const CATEGORIES = new Set<Category>(ALL_CATEGORIES);
 const SEVERITIES = new Set<Severity>(['high', 'medium', 'low']);
 
 const MAX_PATTERN_LENGTH = 300;

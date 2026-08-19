@@ -6,22 +6,40 @@
 /** Severity drives whether a finding is surfaced, never whether it is protected. */
 export type Severity = 'high' | 'medium' | 'low';
 
-export type Category =
-  | 'AADHAAR'
-  | 'PAN'
-  | 'CARD'
-  | 'GSTIN'
-  | 'IFSC'
-  | 'API_KEY'
-  | 'PRIVATE_KEY'
-  | 'JWT'
-  | 'EMAIL'
-  | 'PHONE'
-  | 'FILE_NO'
-  | 'PERSON'
-  | 'ORG'
-  | 'PLACE'
-  | 'DESIGNATION';
+/**
+ * Every category, once, at runtime -- and the type derived from it rather than beside it.
+ *
+ * This was a hand-written union with the same list duplicated in four other places: the
+ * policy validator's allow-set, the corpus report's in-scope gate and evidence-class
+ * maps, and the enumeration in prefs-cannot-disable that proves no setting can silence a
+ * category. Nothing was a `Record<Category, …>`, so the compiler pointed at none of them,
+ * and missing the last one would have weakened a security invariant while leaving every
+ * test green. Adding a category is now one edit here.
+ *
+ * A name may contain only A-Z and underscores: `restore.ts` matches tokens with
+ * /\[[A-Z][A-Z_]*_\d+\]/, so a digit in a category name would substitute a value and
+ * then never restore it.
+ */
+export const ALL_CATEGORIES = [
+  'AADHAAR',
+  'PAN',
+  'CARD',
+  'GSTIN',
+  'IFSC',
+  'API_KEY',
+  'PRIVATE_KEY',
+  'JWT',
+  'SECRET',
+  'EMAIL',
+  'PHONE',
+  'FILE_NO',
+  'PERSON',
+  'ORG',
+  'PLACE',
+  'DESIGNATION',
+] as const;
+
+export type Category = (typeof ALL_CATEGORIES)[number];
 
 export interface Finding {
   /** Byte-agnostic character offsets into the scanned text. */

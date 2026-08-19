@@ -6,6 +6,7 @@ import {
   MIN_USER_ALLOW_LENGTH,
   type UserPrefs,
 } from '../src/engine/prefs/read.js';
+import { ALL_CATEGORIES } from '../src/engine/types.js';
 import type { Category } from '../src/engine/types.js';
 import { selectReviewable } from '../src/ui/preview/decide.js';
 
@@ -70,10 +71,9 @@ describe('no combination of permitted preferences can stop values being replaced
   it('cannot be silenced by turning every category to always-redact', () => {
     // autoRedact only ever removes the QUESTION, never the protection. Asking for
     // every category at once should leave nothing to review and everything replaced.
-    const all: Category[] = [
-      'AADHAAR', 'PAN', 'CARD', 'GSTIN', 'IFSC', 'API_KEY', 'PRIVATE_KEY', 'JWT',
-      'EMAIL', 'PHONE', 'FILE_NO', 'PERSON', 'ORG', 'PLACE', 'DESIGNATION',
-    ];
+    // Derived, so a new category is covered by this invariant the moment it exists.
+    // Hand-listing them meant a new category was silently exempt from the proof.
+    const all: Category[] = [...ALL_CATEGORIES];
     const { findings } = findingsFor(SENSITIVE);
     expect(selectReviewable(findings, prefs({ autoRedact: all }))).toEqual([]);
     // Nothing to ask about, and nothing dropped: the findings are all still there.

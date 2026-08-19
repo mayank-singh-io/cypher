@@ -1,0 +1,35 @@
+BUILD AND RELEASE LOG — nothing here is a secret
+
+Deployment of the reporting service completed. Recording the artefacts so the release
+can be reproduced exactly, because the last rollback failed on a mismatched bundle.
+
+Commit range for this release is 9f6e16a4c2b81de3057af6c9e1d84b2073fa5c6e through
+38f39960a7c4b12e8d5f03a9c6b71e4d28f5a0c3, both on the release branch. The merge base
+was e0b41c7d9a6f358b2c4e17d05a8f96b3ce720d14.
+
+Container image digest sha256:4f8b2c9e7a1d63f508b4c27ae9d1c30b6c85a7e42d9f13b0c6a875e2d419f7ab
+and the previous one was sha256:1a7c4e29b8d5f306a2c94e7b0d81f536a9c28e4b7d05f13a6c9e824b70d5f1ac.
+
+Bundle filenames are content addressed, which is why they look like this:
+main.9f2ac41e7b83d05c.js, vendor.4e18b7c02a95df36.js, styles.7c3ae91f05b24d68.css.
+
+Correlation identifiers from the trace, for the record:
+  3f2a9c14-7b85-4e03-9d61-c8a475e2b09f
+  8d51e07a-2c94-4b16-a83f-7e05c1d94628
+  b47c2e91-0a68-4d53-8f27-91c4a6e70d38
+
+The minified inline shim we are still shipping, verbatim from the bundle:
+!function(e,t){"object"==typeof exports?t(exports):t(e.shim={})}(this,function(e){e.z=function(n){return n>>>0}});
+
+Encoded logo, pasted from the manifest so the reviewer can see it is unchanged:
+iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACx
+jwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAZdEVYdFNvZnR3YXJlAHBhaW50Lm5ldCA0LjAu
+MjHUCQAAAAlwSFlzAAALEwAACxMBAJqcGAAAAABJRU5ErkJggg==
+
+One oddity worth noting for whoever reads this next: the check-digit table in the
+validation module is written out as 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ, which trips
+every naive scanner we have tried, because it uses every symbol exactly once. It is an
+alphabet, not a credential.
+
+Approved by the release engineer. No credentials are recorded in this log; the
+deployment reads them from the vault at start-up.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Layer1Detector } from '../src/engine/layer1/layer1.js';
+import { looksHex, shannon } from '../src/engine/layer1/entropy.js';
 import { resolveOverlaps } from '../src/engine/twin/overlap.js';
 import { makeAadhaar } from './checksums.test.js';
 
@@ -285,6 +286,114 @@ describe('Layer 1 — separators', () => {
     const started = performance.now();
     layer1.detect(nasty);
     expect(performance.now() - started).toBeLessThan(250);
+  });
+});
+
+describe('entropy', () => {
+  it('scores character diversity, which is not the same as being secret', () => {
+    expect(shannon('')).toBe(0);
+    expect(shannon('a'.repeat(32))).toBe(0);
+    expect(shannon('abababababababab')).toBeCloseTo(1, 5);
+    // The trap that motivated the whole design: an alphabet is the least random string
+    // there is and scores higher than a real key, because every symbol appears once.
+    expect(shannon('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ')).toBeGreaterThan(5);
+    expect(shannon('sk-proj-Ab3xY9pQ2rT7uV1wZ5mN8kJ4hG6dF0sL')).toBeLessThan(
+      shannon('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
+    );
+  });
+
+  it('knows hex from base64, because the charset caps the score', () => {
+    expect(looksHex('e6f2b46e7a1efe15a1f7c1bd3f5fee0d3fd7dc3a')).toBe(true);
+    expect(looksHex('E6F2B46E7A1EFE15')).toBe(true);
+    expect(looksHex('qX7X6uAqvLfBS2mVIiE7B58rQmFVFCB0hmyC1CGb')).toBe(false);
+    // A random hex string cannot exceed 4 bits/char however secret it is, which is why
+    // one threshold for both charsets would reject every hex credential.
+    expect(shannon('e6f2b46e7a1efe15a1f7c1bd3f5fee0d3fd7dc3a')).toBeLessThan(4);
+  });
+});
+
+describe('Layer 1 — unbranded secrets', () => {
+  const B64 = 'qX7X6uAqvLfBS2mVIiE7B58rQmFVFCB0hmyC1CGb';
+  const HEX = 'e6f2b46e7a1efe15a1f7c1bd3f5fee0d3fd7dc3a';
+  const secrets = (text: string) =>
+    layer1.detect(text).filter((f) => f.category === 'SECRET');
+
+  it('catches a vendorless secret when a word nearby says what it is', () => {
+    const found = secrets(`gateway API_KEY=${B64} in staging`);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.text).toBe(B64);
+    expect(found[0]?.severity).toBe('high');
+    expect(found[0]?.validated).toBe(true);
+  });
+
+  it('catches a hex HMAC, which a base64 threshold would have rejected', () => {
+    expect(secrets(`webhook signing secret ${HEX} rotated`)).toHaveLength(1);
+  });
+
+  it('finds nothing when no cue is near, even at maximum entropy', () => {
+    // The cost of the design, asserted rather than described. The corpus carries a
+    // labelled example of this so the miss is counted every run.
+    expect(secrets(`the value ${B64} appears on its own line`)).toEqual([]);
+  });
+
+  it('does not accept a cue from elsewhere in the document', () => {
+    // `distant` is 'drop' for this rule. A cue three paragraphs away vouches for
+    // nothing: allowing it would turn every content hash in a code review into a
+    // finding, because such documents always mention a key somewhere.
+    const far = `Please rotate the API key next week.\n\n${'filler. '.repeat(20)}\n\nBundle ${B64} shipped.`;
+    expect(secrets(far)).toEqual([]);
+  });
+
+  it('is not fooled by high-diversity strings that are not secrets', () => {
+    // Every one of these is over the entropy bar. The cue requirement is what stops
+    // them, which is the point: this is a cue rule with an entropy filter.
+    const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    expect(shannon(alphabet), 'over the bar, so entropy is not what saves us').toBeGreaterThan(4);
+    for (const text of [
+      `the check-digit table is ${alphabet} in the validator`,
+      'commit 9f6e16a4c2b81de3057af6c9e1d84b2073fa5c6e on the release branch',
+      'trace id 3f2a9c14-7b85-4e03-9d61-c8a475e2b09f from the log',
+      'bundle main.9f2ac41e7b83d05c.js and vendor.4e18b7c02a95df36.js',
+    ]) {
+      expect(secrets(text), text.slice(0, 40)).toEqual([]);
+    }
+  });
+
+  it('yields to a precise rule rather than competing with it', () => {
+    // resolveOverlaps ranks a validated finding +4 above an unvalidated one, and every
+    // vendor rule is unvalidated. Without the supplementary filter this heuristic would
+    // outrank and evict them all.
+    const ghp = 'ghp_9xKq2mNpR7tWvZ4aB8cD1eF3gH5jL6nP0sQt';
+    const found = layer1.detect(`GITHUB_TOKEN=${ghp}`);
+    expect(found.filter((f) => f.category === 'SECRET')).toEqual([]);
+    expect(found.filter((f) => f.detector === 'layer1:github-token')).toHaveLength(1);
+  });
+
+  it('never takes a span inside a PEM block', () => {
+    // The measured failure this guards: one base64 line inside the armour would evict
+    // the PRIVATE_KEY finding covering the whole block, and a fractionally covered
+    // label is scored as a leak, not as protection.
+    const pem = [
+      '-----BEGIN OPENSSH PRIVATE KEY-----',
+      'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gt',
+      'ZWQyNTUxOQAAACBxTkqvR2mJ8dW4pL9sZ0nC7vB3xF6hG1yU5aQ2rT8uVwAAAJhSt6UH',
+      '-----END OPENSSH PRIVATE KEY-----',
+    ].join('\n');
+    const found = resolveOverlaps(layer1.detect(`private key follows\n${pem}`));
+    expect(found.filter((f) => f.category === 'SECRET')).toEqual([]);
+    const pk = found.filter((f) => f.category === 'PRIVATE_KEY');
+    expect(pk).toHaveLength(1);
+    expect(pk[0]?.text.startsWith('-----BEGIN'), 'the whole armoured block, not one line').toBe(
+      true,
+    );
+  });
+
+  it('never takes a segment of a JWT', () => {
+    const jwt =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkbWluIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+    const found = resolveOverlaps(layer1.detect(`bearer token ${jwt}`));
+    expect(found.filter((f) => f.category === 'SECRET')).toEqual([]);
+    expect(found.filter((f) => f.category === 'JWT')).toHaveLength(1);
   });
 });
 
