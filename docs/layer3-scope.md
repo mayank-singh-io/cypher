@@ -1,0 +1,233 @@
+# Layer 3 — scope, and why one third of it is blocked
+
+Status as of 2026-08-19.
+
+| Sub-problem | Decision |
+|---|---|
+| **(a)** anchor extension | **Done.** Shipped as ordinary Layer 2 work, measured per rule. Not Layer 3. |
+| **(b)** negative-event + org/place co-occurrence | **Blocked.** Cannot be evaluated with the annotators available. Not built. |
+| **(c)** classification-adjacent phrasing | **Held.** Detection is trivial; it waits on the advisory contract. |
+| the advisory contract | **Held.** Its only justification is (b) and (c), and (b) is blocked. |
+
+The original spec put a Layer 3 context classifier under *"out of scope — building
+these is a defect, not initiative"*, calling it *"the one most likely to consume the
+whole schedule"*. Nothing below overturns that. What it does is separate the part
+that was never Layer 3 at all from the part that genuinely is, and then decline to
+build the genuine part until it can be judged.
+
+---
+
+## 1. What is actually new
+
+Two axes, and conflating them is how this consumes a schedule:
+
+| | Detection | Action | Genuinely new |
+|---|---|---|---|
+| (a) anchor extension | existing mechanism, more entries | replace — exists | **No** |
+| (c) classification phrasing | trivial closed vocabulary | **advisory — does not exist** | Action only |
+| (b) co-occurrence | **new** — relational, lexicon, window, depends on Layer 2 | **advisory — does not exist** | **Both** |
+
+### (a) was never Layer 3
+
+Relational and prefix anchors — `s/o`, `wife of`, `resident of`, `village`, `M/s`,
+`Office of the` — are entries in `src/engine/layer2/rules.ts`. They needed no new
+architecture and the existing corpus report measured them per rule immediately.
+Shipped, with six rules added and four documents added to measure them, two of
+those hard negatives.
+
+The measurement found three bugs in the first attempt, which is the argument for
+doing this as ordinary Layer 2 work rather than as a research project: a character
+class of `[SDW]` matched nothing in prose that writes `s/o`; the anchor vouched only
+for the name *after* it, losing the applicant in `Ram Avtar, s/o Bhola Deen`; and
+`Office of the District Magistrate` was redacted from the fourth word on.
+
+### (b) is new twice over, and the action is the harder half
+
+The worked example is the spec's own: `"the Lucknow office layoffs"`. `Lucknow` is a
+city, `layoffs` is a topic, and **the conjunction is sensitive because it is
+attributable**.
+
+Detection is new — relational, needing an event lexicon, a proximity window, and
+ORG/PLACE spans that only Layer 2 can supply.
+
+But ask what gets redacted:
+
+| Redact | Result |
+|---|---|
+| `Lucknow` | *"the office layoffs"* — barely helps |
+| `layoffs` | destroys the user's question |
+| both | *"the [PLACE_1] office [EVENT_1]"* — the AI can no longer help |
+
+**The Privacy Twin contract does not apply.** No token preserves utility, because
+the sensitive thing is a relation, not a value. Nothing enters the vault; nothing is
+restored.
+
+### (c) is trivial to detect and shares (b)'s action problem
+
+`RESTRICTED — INTERNAL`, `for internal circulation only`, `OFFICIAL USE ONLY`. A
+closed vocabulary, and a departmental one, so it belongs in Government Mode `terms`
+rather than shipped code.
+
+But redacting the word `RESTRICTED` from *"this document is RESTRICTED"* is pointless
+bordering on absurd. It is a document-level advisory, not a span to replace.
+
+---
+
+## 2. The advisory contract, and what it would cost
+
+`Finding` today is `{ start, end, text, category, severity, detector }` — **every
+finding is a substitutable span**, and `scripts/corpus.mjs` scores by span overlap
+with a coverage floor. Neither can express "this passage is attributable even with
+every name removed."
+
+An advisory finding kind would touch `substitute`, the vault, `restore`, the stats
+rollup, the preview, and the corpus scorer. It is a contract change, not a rule.
+
+Three constraints it collides with, each needing an answer before any code:
+
+- **C5 — three UI states, never a fourth.** An advisory plausibly fits as a
+  `finding` whose only offered action is *edit the prompt / send anyway*: a new
+  finding **kind**, not a new state. Needs confirming, not assuming.
+- **Prompt rewriting stays out of scope.** An advisory may flag; it must never
+  propose a rephrasing. The spec's reason holds — *"leaks by rephrasing"*.
+- **`Detector` has no composition notion.** Co-occurrence depends on another
+  detector's output. Rather than widen the interface, it should live inside Layer 2
+  as a second pass over that pass's own findings.
+
+---
+
+## 3. Evaluation design for (b)
+
+**The existing corpus method does not transfer.** Three reasons, and they are why
+this is not a scaled-up version of G3:
+
+1. **There is no oracle.** Aadhaar-or-not is settled by Verhoeff. *"Is this passage
+   sensitive?"* depends on whether the matter is already public, whether the office
+   is identifiable, and who is asking. It is a judgement.
+2. **Single-annotator labelling is invalid.** The 40-document corpus was labelled by
+   the same party that wrote the detectors. For a checksum that is fine. For a
+   judgement it cannot distinguish *the detector is wrong* from *the label is
+   contested*.
+3. **The unit changes.** `scoreDocument` matches spans. Co-occurrence labels a
+   passage. The span-overlap scorer must not be reused.
+
+### Corpus
+
+**300–400 passages**, stratified, because the base rate is low and positives must be
+sampled rather than awaited:
+
+| Stratum | Count | Purpose |
+|---|---|---|
+| Designed positives | ~100 | event + org/place, genuinely attributable |
+| **Hard negatives** | **~100** | event + org/place but not sensitive: already-public, generic policy, historical |
+| Easy negatives | ~100 | ordinary office prose with orgs and places, no event |
+| Boundary cases | ~50 | chosen to be genuinely arguable |
+
+**The hard negatives are the whole exercise.** Positives plus easy negatives will
+report 95% accuracy and mean nothing, because the false-positive surface is *any*
+org or place near *any* event word, and office prose is saturated with both plus
+words like `inquiry` and `audit`.
+
+Raw counts, never a rate — same as G3.
+
+### Labelling
+
+- **Three independent annotators per item, minimum.** Two can only establish *that*
+  they disagree, never where the majority sits.
+- **Blind to detector output.** This is the concrete reason to design the evaluation
+  before writing detection code, rather than merely the tidy reason.
+- **A rubric fixed before labelling**, reducing the judgement to one operational
+  question rather than "is this sensitive?":
+
+  > *If this passage reached a stranger outside the department with every personal
+  > name removed, could they identify which office or which matter it concerns, in a
+  > way that would expose or embarrass someone?*
+
+  That is answerable, and it captures **attributability**, which is the actual risk.
+- **Three-point scale:** clearly attributable / arguable / not attributable. Forcing
+  binary hides the cases that matter and inflates apparent agreement.
+
+### Disagreement
+
+- **Measure agreement before computing any detector number.** Krippendorff's alpha
+  on the three-point labels. **Below roughly 0.67, the honest output is "this
+  category cannot be evaluated as specified" — not a detector score.** Committed to
+  in advance.
+- **Never majority-vote and then report one accuracy figure.** That launders
+  ambiguity into fake ground truth. Instead: unanimous items form the **scoring
+  set**; disagreed items form a published **contested set**, described and never
+  scored right or wrong.
+- **The size of the contested set is a headline result.** If 30% of event+org
+  passages are contested among domain experts, that is the finding, and it says the
+  detector must be advisory-only and must never auto-redact.
+- **Adjudication stays tagged**, and results are reported with and without it.
+- **Publish the corpus and per-item labels**, so anyone can disagree using our
+  inputs.
+- **Pre-register the kill thresholds** before seeing any number: a surfaced-FP
+  ceiling on ordinary prose, and a maximum contested fraction.
+
+### One consequence
+
+The event lexicon is itself a policy question — departments differ on what counts as
+sensitive. That argues for shipping co-occurrence as a Government Mode capability
+with a *local* evaluation harness rather than a shipped detector with a published
+rate, and it means evaluation is per-department, which further undermines any single
+global number.
+
+---
+
+## 4. The annotator-access question, answered
+
+The evaluation above requires three independent annotators, ideally from the target
+domain, none of them the party writing the detector. **That access does not exist.**
+
+- I cannot recruit anyone. There is no serving section officer, clinician or lawyer
+  I can contact.
+- **I cannot be all three.** Three passes by one mind produce correlated
+  judgements — same priors, same blind spots — and the resulting agreement would be
+  an artefact of one judgement rather than evidence about many.
+- **Synthetic annotator personas would be worse than nothing.** They would
+  manufacture a reliability statistic that looks like inter-annotator agreement and
+  measures nothing. A fabricated alpha is more damaging than an absent one, because
+  it launders a guess into a metric a procurement reviewer would take at face value.
+- **One annotator with no reliability claim** leaves the evaluation unable to tell
+  detector error from label contest, which was its entire purpose.
+
+**Therefore (b) cannot be evaluated as specified, and the advisory contract — whose
+only justification is (b) and (c) — is not built.**
+
+The distinction worth keeping: **(b) is blocked on evidence; (c) is blocked only on a
+design decision.** Whether a document contains `RESTRICTED` is a fact, needing no
+annotators. So (c) could proceed on design grounds alone — but (c) by itself is thin
+justification for changing the `Finding` contract across six modules.
+
+### What unblocks what
+
+| Condition | Unblocks |
+|---|---|
+| Three domain annotators become available | (b)'s evaluation, then the contract, then (b) |
+| (c) is judged valuable on its own | the contract, then (c) — decide the C5 question first |
+| Neither | nothing. Hold. |
+
+---
+
+## 5. What could be done now, needing neither
+
+**A base-rate probe.** A local, unshipped script that counts how often the candidate
+event lexicon co-occurs with an ORG or PLACE within a window, across the existing
+44-document corpus and any other ordinary office prose to hand. It makes **no
+judgements**, so it needs no annotators — it only counts.
+
+If ordinary prose triggers the pattern constantly, **(b) is dead before any labelling
+starts**, and the probe has saved the entire annotation cost. If the rate is low, the
+probe gives the base rate needed to size the corpus properly instead of guessing at
+300–400.
+
+This is the recommended next step, and it is cheap. It is deliberately not built
+here, because the instruction was to write this up without code.
+
+**A fallback for (c), named and not recommended.** Classification markings could ship
+today as Government Mode `terms` at `low` severity: silently substituted, no new
+architecture, no risk. It is the wrong shape — redacting `RESTRICTED` is odd — but it
+is available, and naming it is more useful than pretending the only path is the
+expensive one.

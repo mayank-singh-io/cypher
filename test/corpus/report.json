@@ -1,10 +1,10 @@
 {
-  "documents": 40,
-  "characters": 15059,
+  "documents": 44,
+  "characters": 16761,
   "subtotals": {
     "checksum": {
-      "labelled": 23,
-      "tp": 23,
+      "labelled": 24,
+      "tp": 24,
       "miscat": 0,
       "partial": 0,
       "fp": 2,
@@ -12,11 +12,11 @@
       "fn": 0
     },
     "structureOnly": {
-      "labelled": 25,
-      "tp": 25,
+      "labelled": 27,
+      "tp": 27,
       "miscat": 0,
       "partial": 0,
-      "fp": 19,
+      "fp": 20,
       "fpShown": 0,
       "fn": 0
     },
@@ -30,17 +30,17 @@
       "fn": 1
     },
     "gazetteer": {
-      "labelled": 67,
-      "tp": 66,
+      "labelled": 83,
+      "tp": 82,
       "miscat": 1,
       "partial": 0,
-      "fp": 2,
+      "fp": 5,
       "fpShown": 0,
       "fn": 0
     },
     "department": {
-      "labelled": 8,
-      "tp": 8,
+      "labelled": 9,
+      "tp": 9,
       "miscat": 0,
       "partial": 0,
       "fp": 0,
@@ -223,9 +223,9 @@
   "pan": {
     "labelled": 8,
     "correct": 8,
-    "falsePositives": 11,
+    "falsePositives": 12,
     "falsePositivesPassingHolderTypeRule": 3,
-    "falsePositivesFailingHolderTypeRule": 8,
+    "falsePositivesFailingHolderTypeRule": 9,
     "falsePositivesSurfaced": 0,
     "note": "No published checksum. Never blended into an aggregate."
   },
@@ -240,9 +240,9 @@
     },
     {
       "rule": "layer1:pan/cue-absent",
-      "demoted": 11,
+      "demoted": 12,
       "stillShown": 0,
-      "noiseSilenced": 11,
+      "noiseSilenced": 12,
       "realSilenced": 0
     },
     {
@@ -254,7 +254,7 @@
     }
   ],
   "surfacedFalsePositives": 2,
-  "silentFalsePositives": 21,
+  "silentFalsePositives": 25,
   "falsePositives": [
     {
       "doc": "clin-02-discharge.txt",
@@ -330,6 +330,34 @@
       "doc": "eng-09-trap-hashes.txt",
       "category": "PAN",
       "text": "NHAIB2019C",
+      "validated": false,
+      "surfaced": false
+    },
+    {
+      "doc": "eng-11-trap-relations.txt",
+      "category": "PERSON",
+      "text": "Guard Plate",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "eng-11-trap-relations.txt",
+      "category": "PERSON",
+      "text": "Test Certificate",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "eng-11-trap-relations.txt",
+      "category": "PERSON",
+      "text": "Coupling Guard",
+      "validated": null,
+      "surfaced": false
+    },
+    {
+      "doc": "eng-11-trap-relations.txt",
+      "category": "PAN",
+      "text": "MOTOR1200H",
       "validated": false,
       "surfaced": false
     },

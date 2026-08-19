@@ -74,6 +74,70 @@ describe('PERSON', () => {
   });
 });
 
+describe('relational anchors', () => {
+  it('reads a name after a spelled-out relation', () => {
+    expect(spans('wife of Abdul Kalim, resident of Itaunja', 'PERSON')).toContain('Abdul Kalim');
+  });
+
+  it('reads the name BEFORE the relation as well', () => {
+    // Regression: the first version anchored only the name that followed, so in a
+    // pension list "Ram Avtar, s/o Bhola Deen" lost the applicant -- the person the
+    // file is actually about. The corpus reported the subject of every such line as
+    // a miss.
+    const found = spans('1. Ram Avtar, s/o Bhola Deen, resident of Itaunja', 'PERSON');
+    expect(found).toContain('Ram Avtar');
+    expect(found).toContain('Bhola Deen');
+  });
+
+  it('matches the abbreviated forms in the case real documents use', () => {
+    // Regression: a character class of [SDW] matched nothing in a corpus full of
+    // lower-case "s/o" and "w/o".
+    for (const line of ['s/o Bhola Deen', 'W/o Ram Avtar', 'd/O Kamla Bai']) {
+      expect(find(line).some((f) => f.category === 'PERSON'), line).toBe(true);
+    }
+  });
+
+  it('keeps the abbreviated anchor silent, because it is genuinely ambiguous', () => {
+    // "w/o" is "wife of" in a pension file and "without" in a stores note. The
+    // value is still substituted; nobody is interrupted over it.
+    const found = find('Consignment received w/o Guard Plate and w/o Test Certificate');
+    const people = found.filter((f) => f.category === 'PERSON');
+    expect(people.length).toBeGreaterThan(0);
+    for (const f of people) expect(f.severity).toBe('low');
+  });
+
+  it('catches a settlement no place list holds', () => {
+    expect(spans('resident of Itaunja, pargana Mahona', 'PLACE')).toContain('Itaunja');
+    expect(spans('village Nagram, tehsil Malihabad', 'PLACE')).toContain('Nagram');
+  });
+
+  it('reads a firm behind the M/s prefix', () => {
+    // "Udyog" is on no org-tail list, so the prefix is the only anchor.
+    expect(spans('awarded to M/s Bharat Udyog on the recommendation', 'ORG')).toContain(
+      'Bharat Udyog',
+    );
+  });
+
+  it('redacts the whole office name, not just the post inside it', () => {
+    // Regression: capturing only the trailing name left "Office of the" behind,
+    // which is most of the identifying string.
+    expect(spans('forwarded to the Office of the District Magistrate', 'ORG')).toContain(
+      'Office of the District Magistrate',
+    );
+  });
+
+  it('does not fire on the phrases these anchors sit closest to', () => {
+    for (const line of [
+      'Parcels were collected from the Post Office at 11:00',
+      'The resident doctor on night duty signed the register',
+      'the village level worker collected the immunisation cards',
+      'Heads of the sections concerned will ensure that the register of the current month',
+    ]) {
+      expect(find(line), line).toEqual([]);
+    }
+  });
+});
+
 describe('PLACE', () => {
   it('reads administrative suffixes, and includes the suffix in the span', () => {
     // Redacting "Kakori" and leaving "block" behind is a half-done job.

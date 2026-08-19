@@ -53,7 +53,10 @@ const detectAndResolve = (text: string): Finding[] => {
 
 describe('corpus integrity', () => {
   it('has the documents the report claims', () => {
-    expect(docs).toHaveLength(40);
+    // 40 originally, plus four added with the relational anchors: two exercising
+    // them and two hard negatives ("w/o" meaning without, "Post Office",
+    // "resident doctor", "village level worker").
+    expect(docs).toHaveLength(44);
   });
 
   it('carries enough clean documents to test the annoy-nobody case', () => {
@@ -118,7 +121,7 @@ describe('G3 — what must not regress', () => {
     expect(
       all.tp.filter((r: { finding: { category: string } }) => r.finding.category === 'AADHAAR')
         .length,
-    ).toBe(16);
+    ).toBe(17);
   });
 
   it('interrupts nobody in a document that contains nothing sensitive', () => {
@@ -156,7 +159,7 @@ describe('G3 — what must not regress', () => {
     const fileNumbers = (all.tp as { finding: { detector: string }; label: Span }[]).filter(
       (r) => r.label.category === 'FILE_NO',
     );
-    expect(fileNumbers.length).toBe(8);
+    expect(fileNumbers.length).toBe(9);
     for (const r of fileNumbers) {
       expect(r.finding.detector.startsWith('policy:')).toBe(true);
     }

@@ -1,0 +1,11 @@
+PENSION SANCTION LIST — «FILE_NO:DSWO/LKO/PEN/2026/2041»
+
+1. «PERSON:Ram Avtar», s/o «PERSON:Bhola Deen», resident of «PLACE:Itaunja»,
+   Aadhaar «AADHAAR:465928371047», mobile «PHONE:9451122334».
+2. «PERSON:Sushila», w/o «PERSON:Ram Avtar», village «PLACE:Nagram»,
+   mobile «PHONE:8899001122».
+
+The masonry work at both sites was awarded to M/s «ORG:Bharat Udyog» on the
+recommendation of the «DESIGNATION:Assistant Engineer».
+
+Papers forwarded to the «ORG:Office of the District Magistrate» for countersignature.

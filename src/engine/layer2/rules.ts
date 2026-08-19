@@ -58,6 +58,18 @@ const DESIGNATION_ALT = alt(DESIGNATIONS);
  * tail-based rule structurally cannot see.
  */
 const ORG_HEAD_ALT = alt(['Tehsil', 'Thana', 'Chowki', 'Circle', 'Zone', 'Mandal', 'Nagar Nigam']);
+
+/**
+ * Kinship anchors, spelled out and abbreviated, kept together so the three rules
+ * that use them cannot drift apart.
+ *
+ * The abbreviated forms are lower-cased in real documents far more often than not,
+ * which the first version of this got wrong: a character class of [SDW] matched
+ * nothing in a corpus full of "s/o" and "w/o".
+ */
+const RELATION_SPELLED = String.raw`(?:son|daughter|wife|widow|husband|spouse)\s+of`;
+const RELATION_ABBREV = String.raw`[SsDdWw]\/[Oo]\.?`;
+const RELATION_ANY = String.raw`(?:${RELATION_SPELLED}|${RELATION_ABBREV})`;
 const HONORIFIC_ALT = alt(HONORIFICS);
 const ORG_TAIL_ALT = alt(ORG_TAILS);
 const ORG_ALT = alt(ORGS);
@@ -134,6 +146,90 @@ const RULES: Rule[] = [
       // When a span is a known place, it is a place.
       return !PLACE_SET.has(span.toLowerCase());
     },
+  },
+  /**
+   * Relational anchors, spelled out: "Shabana Khatoon, wife of Mohd. Aslam".
+   *
+   * These are the strongest vouchers in affidavit, FIR and pension prose, and they
+   * are the main thing a gazetteer cannot do: the name after "son of" is a person
+   * whether or not the surname is on any list. That is the point of adding them --
+   * anchor coverage, not list length.
+   */
+  {
+    id: 'person-by-relation',
+    re: new RegExp(String.raw`\b${RELATION_SPELLED}${GAP}(${NAME})`, 'gi'),
+    group: 1,
+    category: 'PERSON',
+    severity: 'high',
+  },
+  /**
+   * The name BEFORE the anchor, which the first version missed entirely.
+   *
+   * "Ram Avtar, s/o Bhola Deen" names two people and the anchor vouches for both --
+   * the subject as much as the parent. Catching only the second was worse than
+   * useless in a pension list, because the applicant is the person the file is
+   * about. Found by the corpus reporting the subject of every such line as a miss.
+   *
+   * A lookahead, so the anchor itself stays out of the redacted span.
+   */
+  {
+    id: 'person-before-relation',
+    re: new RegExp(String.raw`\b(${NAME}),?${GAP}(?=${RELATION_ANY}\b)`, 'g'),
+    group: 1,
+    category: 'PERSON',
+    severity: 'high',
+  },
+  /**
+   * The abbreviated forms, at LOW severity on purpose.
+   *
+   * "w/o" means "wife of" in a pension file and "without" in a stores note, so
+   * "supplied w/o Guard Plate" reads as a person. Low is the honest tier here: the
+   * value is still substituted and still restored, and nobody is interrupted over an
+   * anchor this ambiguous. An earlier version said medium and claimed that meant
+   * silent, which was simply wrong -- isSurfaced() is severity !== 'low', so medium
+   * would have put "Guard Plate" in front of a user.
+   */
+  {
+    id: 'person-by-relation-abbrev',
+    re: new RegExp(String.raw`\b${RELATION_ABBREV}${GAP}(${NAME})`, 'g'),
+    group: 1,
+    category: 'PERSON',
+    severity: 'low',
+  },
+  /**
+   * "resident of Thakurganj", "r/o Kakori", "village Malihabad".
+   *
+   * Catches settlements no place list will ever hold -- which is most of them, since
+   * there are six hundred thousand villages.
+   */
+  {
+    id: 'place-by-relation',
+    re: new RegExp(
+      String.raw`\b(?:resident\s+of|[Rr]\/[Oo]\.?|village|mohalla|pargana)${GAP}(${NAME})`,
+      'g',
+    ),
+    group: 1,
+    category: 'PLACE',
+    severity: 'medium',
+  },
+  /** "M/s Rathi & Co" -- the standard prefix for a firm in Indian official prose. */
+  {
+    id: 'org-by-firm-prefix',
+    re: new RegExp(String.raw`\bM\/[sS]\.?${GAP}(${NAME})`, 'g'),
+    group: 1,
+    category: 'ORG',
+    severity: 'medium',
+  },
+  /** "Office of the District Magistrate" names an office, not the post-holder. */
+  {
+    id: 'org-by-office-of',
+    // The whole phrase is the organisation. Capturing only the trailing name left
+    // "Office of the" sitting in the prompt, which the corpus scored as
+    // under-covered -- correctly, since that is most of the identifying string.
+    re: new RegExp(String.raw`\b([Oo]ffice\s+of\s+the${GAP}(?:${NAME}))`, 'g'),
+    group: 1,
+    category: 'ORG',
+    severity: 'medium',
   },
   // "Balrampur Hospital", "Shreeji Constructions", "PWD Division II"
   {

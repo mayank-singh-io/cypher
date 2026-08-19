@@ -1,9 +1,9 @@
 CYPHER DETECTION REPORT
 ------------------------------------------------------------------------------
-corpus        40 documents, 15,059 characters
+corpus        44 documents, 16,761 characters
 engine        Layer 1 (patterns + checksums) + Layer 2 (gazetteer + anchors)
               + Government Mode: 4 rules from "PWD Division II, Lucknow"
-clean docs    18 carry no labels and must produce nothing
+clean docs    20 carry no labels and must produce nothing
 
 No percentage is published. Counts are raw and the corpus is committed, so
 these numbers can be rerun and disputed. Every FP and every miss is listed.
@@ -22,19 +22,19 @@ CHECKSUM-VALIDATED CATEGORIES
   A structural check confirms or rejects every match.
 ------------------------------------------------------------------------------
   category      labelled  correct  mislab  partial   FP  FP shown   missed   evidence
-  AADHAAR             16       16       0        0    0         0       0   Verhoeff + never starts 0/1
+  AADHAAR             17       17       0        0    0         0       0   Verhoeff + never starts 0/1
   CARD                 3        3       0        0    2         2       0   Luhn
   GSTIN                4        4       0        0    0         0       0   mod-36 check character
-  SUBTOTAL            23       23       0        0    2         2       0   
+  SUBTOTAL            24       24       0        0    2         2       0   
 
 STRUCTURE-ONLY CATEGORIES  — reported separately, never blended above
   No checksum exists for these. The regex, plus at most a documented format
 ------------------------------------------------------------------------------
   category      labelled  correct  mislab  partial   FP  FP shown   missed   evidence
   IFSC                 4        4       0        0    3         0       0   no checksum exists — regex only
-  PAN                  8        8       0        0   11         0       0   NO PUBLISHED CHECKSUM — holder-type code only
-  PHONE               13       13       0        0    5         0       0   regex only; low severity, never surfaced
-  SUBTOTAL            25       25       0        0   19         0       0   
+  PAN                  8        8       0        0   12         0       0   NO PUBLISHED CHECKSUM — holder-type code only
+  PHONE               15       15       0        0    5         0       0   regex only; low severity, never surfaced
+  SUBTOTAL            27       27       0        0   20         0       0   
 
 SELF-IDENTIFYING CATEGORIES
   The format itself is the evidence (PEM armour, vendor prefix, base64url triple).
@@ -50,18 +50,18 @@ GAZETTEER CATEGORIES  (Layer 2)  — reported separately again
   No format at all. An anchor vouches for the span: honorific, designation, known
 ------------------------------------------------------------------------------
   category      labelled  correct  mislab  partial   FP  FP shown   missed   evidence
-  DESIGNATION         11       10       1        0    2         0       0   closed vocabulary
-  ORG                 13       13       0        0    0         0       0   org tail or known name
-  PERSON              25       25       0        0    0         0       0   anchor + surname list
-  PLACE               18       18       0        0    0         0       0   place list or admin suffix
-  SUBTOTAL            67       66       1        0    2         0       0   
+  DESIGNATION         12       11       1        0    2         0       0   closed vocabulary
+  ORG                 16       16       0        0    0         0       0   org tail or known name
+  PERSON              33       33       0        0    3         0       0   anchor + surname list
+  PLACE               22       22       0        0    0         0       0   place list or admin suffix
+  SUBTOTAL            83       82       1        0    5         0       0   
 
 DEPARTMENT-SUPPLIED CATEGORIES  (Government Mode)
   Declared by the department in its own policy file. Its accuracy is the
 ------------------------------------------------------------------------------
   category      labelled  correct  mislab  partial   FP  FP shown   missed   evidence
-  FILE_NO              8        8       0        0    0         0       0   department-supplied pattern
-  SUBTOTAL             8        8       0        0    0         0       0   
+  FILE_NO              9        9       0        0    0         0       0   department-supplied pattern
+  SUBTOTAL             9        9       0        0    0         0       0   
 
 WHY THESE THREE SUBTOTALS ARE NOT ADDED TOGETHER
 ------------------------------------------------------------------------------
@@ -72,7 +72,7 @@ WHY THESE THREE SUBTOTALS ARE NOT ADDED TOGETHER
 
 PAN — REPORTED ON ITS OWN
 ------------------------------------------------------------------------------
-  labelled 8   correct 8   false positives 11   of which surfaced 0
+  labelled 8   correct 8   false positives 12   of which surfaced 0
 
   PAN has no published checksum. The tenth character is a check digit but the
   algorithm is not public, so the only structural evidence available is the 4th
@@ -81,7 +81,7 @@ PAN — REPORTED ON ITS OWN
 
   of those false positives, by the holder-type rule alone:
     3 passed it  (indistinguishable from a real PAN on structure)
-    8 failed it  (4th character outside the documented set)
+    9 failed it  (4th character outside the documented set)
 
   Structure alone therefore could not have suppressed all of them. What does is
   a nearby cue -- the word PAN, "permanent account", "assessee". Without one the
@@ -92,6 +92,7 @@ PAN — REPORTED ON ITS OWN
     eng-08-mixed.txt         silent  holder-type bad  "DRAWG0871F"
     eng-09-trap-hashes.txt   silent  holder-type bad  "MOTOR1200H"
     eng-09-trap-hashes.txt   silent  holder-type bad  "NHAIB2019C"
+    eng-11-trap-relations.txt silent  holder-type bad  "MOTOR1200H"
     gov-02-tender.txt        silent  holder-type OK   "PWDLK2024A"
     gov-11-trap-codes.txt    silent  holder-type OK   "PWDLK2024A"
     gov-11-trap-codes.txt    silent  holder-type bad  "NHAIB2019C"
@@ -103,28 +104,34 @@ PAN — REPORTED ON ITS OWN
 DETECTION RULES — what each rule actually contributed
 ------------------------------------------------------------------------------
   rule                            matched  correct  mislab  partial   FP  FP shown
-  layer1:aadhaar                       16       16       0        0    0         0
+  layer1:aadhaar                       17       17       0        0    0         0
   layer1:aws-access-key                 1        1       0        0    0         0
   layer1:card                           5        3       0        0    2         2
   layer1:email                         11       11       0        0    0         0
   layer1:github-token                   1        1       0        0    0         0
   layer1:gstin                          4        4       0        0    0         0
   layer1:ifsc                           7        4       0        0    3         0
-  layer1:in-phone                      18       13       0        0    5         0
+  layer1:in-phone                      20       15       0        0    5         0
   layer1:jwt                            1        1       0        0    0         0
   layer1:openai-key                     1        1       0        0    0         0
-  layer1:pan                           19        8       0        0   11         0
+  layer1:pan                           20        8       0        0   12         0
   layer1:private-key                    1        1       0        0    0         0
-  layer2:designation                   12       10       0        0    2         0
+  layer2:designation                   13       11       0        0    2         0
+  layer2:org-by-firm-prefix             2        2       0        0    0         0
   layer2:org-by-head                    2        2       0        0    0         0
+  layer2:org-by-office-of               1        1       0        0    0         0
   layer2:org-by-tail                   10        9       1        0    0         0
   layer2:org-known                      2        2       0        0    0         0
+  layer2:person-before-relation         5        5       0        0    0         0
   layer2:person-by-designation          3        3       0        0    0         0
   layer2:person-by-honorific            7        7       0        0    0         0
-  layer2:person-by-surname             15       15       0        0    0         0
+  layer2:person-by-relation             2        2       0        0    0         0
+  layer2:person-by-relation-abbrev        5        2       0        0    3         0
+  layer2:person-by-surname             14       14       0        0    0         0
+  layer2:place-by-relation              5        5       0        0    0         0
   layer2:place-by-suffix                3        3       0        0    0         0
-  layer2:place-known                   15       15       0        0    0         0
-  policy:up-govt-file-number            8        8       0        0    0         0
+  layer2:place-known                   14       14       0        0    0         0
+  policy:up-govt-file-number            9        9       0        0    0         0
 
 SUPPRESSION RULES — rules that lower severity instead of detecting
 ------------------------------------------------------------------------------
@@ -139,7 +146,7 @@ SUPPRESSION RULES — rules that lower severity instead of detecting
 
   rule                                    demoted  still shown  noise silenced  REAL SILENCED
   layer1:ifsc/cue-absent                        3            0               3              0
-  layer1:pan/cue-absent                        11            0              11              0
+  layer1:pan/cue-absent                        12            0              12              0
   layer1:pan/cue-distant                        1            1               0              0
 
   Real findings demoted but still surfaced (the cue was in the text, just not
@@ -159,7 +166,7 @@ OUT OF SCOPE — labelled in the corpus with no detector at all
   Layer 2 closed PERSON, ORG, PLACE and DESIGNATION; Government Mode closed
   FILE_NO through the department policy file rather than a shipped rule.
 
-EVERY FALSE POSITIVE  (23)
+EVERY FALSE POSITIVE  (27)
 ------------------------------------------------------------------------------
   clin-02-discharge.txt    SHOWN  CARD         "6011111111111117"
   clin-06-trap.txt         silent PAN          "MOTOR1200H"
@@ -172,6 +179,10 @@ EVERY FALSE POSITIVE  (23)
   eng-09-trap-hashes.txt   silent PAN          "MOTOR1200H"
   eng-09-trap-hashes.txt   silent IFSC         "PUMP0A12B34"
   eng-09-trap-hashes.txt   silent PAN          "NHAIB2019C"
+  eng-11-trap-relations.txt silent PERSON       "Guard Plate"
+  eng-11-trap-relations.txt silent PERSON       "Test Certificate"
+  eng-11-trap-relations.txt silent PERSON       "Coupling Guard"
+  eng-11-trap-relations.txt silent PAN          "MOTOR1200H"
   gov-02-tender.txt        silent PAN          "PWDLK2024A"
   gov-10-trap-numbers.txt  silent PHONE        "9812345670"
   gov-11-trap-codes.txt    silent PAN          "PWDLK2024A"
@@ -185,7 +196,7 @@ EVERY FALSE POSITIVE  (23)
   legal-05-trap.txt        silent PAN          "NHAIB2019C"
   legal-06-mixed.txt       silent DESIGNATION  "Advocate"
 
-  of these, 2 would interrupt a user; 21 are substituted silently.
+  of these, 2 would interrupt a user; 25 are substituted silently.
 
 EVERY IN-SCOPE MISS  (1)
 ------------------------------------------------------------------------------
@@ -198,7 +209,7 @@ MISLABELLED BUT PROTECTED  (1)
 
 THE USER WE MUST NOT ANNOY
 ------------------------------------------------------------------------------
-  18 documents contain nothing sensitive. Several deliberately carry
+  20 documents contain nothing sensitive. Several deliberately carry
   identifier-shaped decoys: twelve-digit challan and consignment numbers that fail
   Verhoeff, PAN-shaped drawing sheet codes, IFSC-shaped part numbers, and a
   Luhn-valid sixteen-digit account number that is not a card.
@@ -206,6 +217,7 @@ THE USER WE MUST NOT ANNOY
   clin-06-trap.txt         3 found, 0 surfaced: 
   eng-07-trap-luhn.txt     3 found, 1 surfaced: CARD "6011111111111117"
   eng-09-trap-hashes.txt   3 found, 0 surfaced: 
+  eng-11-trap-relations.txt 4 found, 0 surfaced: 
   gov-10-trap-numbers.txt  1 found, 0 surfaced: 
   gov-11-trap-codes.txt    5 found, 0 surfaced: 
   gov-17-trap-dates.txt    2 found, 0 surfaced: 
@@ -213,8 +225,8 @@ THE USER WE MUST NOT ANNOY
 
 LATENCY ON THIS CORPUS  (G5, per document)
 ------------------------------------------------------------------------------
-  median per document   0.023 ms
-  slowest document      0.059 ms at 0.48 KB
-  per KB                0.062 ms/KB
+  median per document   0.028 ms
+  slowest document      0.075 ms at 0.48 KB
+  per KB                0.074 ms/KB
   budget                Layer 1 under 5 ms  -> MET
 
