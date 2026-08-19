@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chatgptAdapter } from '../src/adapters/chatgpt.js';
 import { claudeAdapter } from '../src/adapters/claude.js';
-import { ADAPTERS, KNOWN_UNCOVERED_HOSTS, adapterForHost } from '../src/adapters/registry.js';
+import { ADAPTERS, ADAPTER_HOSTS, adapterForHost } from '../src/adapters/registry.js';
 import type { SiteAdapter } from '../src/adapters/types.js';
 import { restoreStream } from '../src/interceptor/stream.js';
 
@@ -84,7 +84,9 @@ describe('the adapter interface held for a second host', () => {
   it('registers Claude and stops warning about it', () => {
     expect(adapterForHost('claude.ai')).toBe(claudeAdapter);
     expect(ADAPTERS).toHaveLength(2);
-    expect(KNOWN_UNCOVERED_HOSTS).not.toContain('claude.ai');
+    // That it is no longer WARNED about is asserted in test/host-coverage.test.ts,
+    // which reads the manifest -- the only place the warn-only set actually lives.
+    expect(ADAPTER_HOSTS).toContain('claude.ai');
   });
 
   it('gives both adapters the same shape', () => {

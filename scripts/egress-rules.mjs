@@ -122,11 +122,20 @@ export const COVERED_BUNDLES = {
   'main-world.js': 'MAIN',
 };
 
-/** Hosts the fetch hook and engine may run on. */
+/**
+ * Hosts the fetch hook and engine may run on.
+ *
+ * Hand-maintained on purpose. This is a second, independent copy of what the manifest
+ * says, and the duplication is the whole point: two sources must agree, so editing one
+ * fails the build. Generating both from one file would turn the check into the file
+ * agreeing with itself.
+ */
 export const COVERED_MATCHES = [
   'https://chatgpt.com/*',
+  'https://www.chatgpt.com/*',
   'https://chat.openai.com/*',
   'https://claude.ai/*',
+  'https://www.claude.ai/*',
 ];
 
 /** Hosts that get the notice bundle only. */
@@ -172,11 +181,16 @@ export function storageShapeViolations(source) {
   return out;
 }
 
-export const ALLOWED_HOSTS = [
-  'https://chatgpt.com/*',
-  'https://chat.openai.com/*',
-  'https://claude.ai/*',
-];
+/**
+ * Host permissions allowed in the manifest.
+ *
+ * Deliberately the same list as COVERED_MATCHES rather than a third copy of it: a host
+ * permission with no covered content script would grant network access to an origin the
+ * engine never runs on, and a covered content script with no host permission cannot
+ * read the response it is meant to restore. Neither is ever wanted, so they are one
+ * list, and `test/host-coverage.test.ts` asserts the manifest keeps them equal.
+ */
+export const ALLOWED_HOSTS = COVERED_MATCHES;
 
 /** @returns {string[]} one line per violation, empty when clean. */
 export function scanSource(file, source) {

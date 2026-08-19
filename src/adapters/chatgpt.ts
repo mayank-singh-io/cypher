@@ -1,7 +1,19 @@
 import type { FrameContext, SiteAdapter, TextTarget } from './types.js';
 import { pathnameOf } from './url.js';
 
-const HOSTS = new Set(['chatgpt.com', 'chat.openai.com', 'www.chatgpt.com']);
+/**
+ * Declared rather than closed over, so a test can assert the manifest actually injects
+ * on every host this adapter claims.
+ *
+ * The two lists had already drifted: `www.chatgpt.com` was claimed here and matched by
+ * no manifest pattern. Chrome match patterns are exact, so on that host nothing was
+ * injected -- no protection, and no warning either, which is the silent failure the
+ * self-test exists to make impossible. Enumerable hosts make that drift a test failure
+ * instead of a discovery.
+ */
+export const CHATGPT_HOSTS = ['chatgpt.com', 'www.chatgpt.com', 'chat.openai.com'];
+
+const HOSTS = new Set<string>(CHATGPT_HOSTS);
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);

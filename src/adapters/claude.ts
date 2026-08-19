@@ -12,7 +12,9 @@ import { pathnameOf } from './url.js';
  * rather than worked around, because it is the kind of assumption a second adapter
  * exists to find.
  */
-const HOSTS = new Set(['claude.ai', 'www.claude.ai']);
+export const CLAUDE_HOSTS = ['claude.ai', 'www.claude.ai'];
+
+const HOSTS = new Set<string>(CLAUDE_HOSTS);
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);

@@ -211,8 +211,10 @@ describe('C1 gate — manifest rules', () => {
       scanManifest({
         host_permissions: [
           'https://chatgpt.com/*',
+          'https://www.chatgpt.com/*',
           'https://chat.openai.com/*',
           'https://claude.ai/*',
+          'https://www.claude.ai/*',
         ],
         permissions: ['storage'],
       }),

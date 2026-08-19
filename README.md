@@ -506,16 +506,47 @@ originate — the gate forbids Cypher opening either.
 
 ### Recognised but uncovered hosts
 
-`warn-only.js` runs on Claude, Gemini, Copilot, DeepSeek, Perplexity and Grok and
+`warn-only.js` runs on Gemini, Microsoft Copilot, DeepSeek, Perplexity and Grok and
 does exactly one thing: says Cypher does not cover this site. An uncovered host is
 a failure, not a clean prompt — staying silent there would be the same false
-all-clear reached by omission.
+all-clear reached by omission. (Claude was on that list until M7 promoted it; this
+sentence said so for longer than it was true.)
 
-That bundle asks for access to those sites purely to display a notice, so its
-defence is verifiable minimalism: the gate proves it contains no fetch hook, no
-storage, and none of the engine (`warn-engine` rule). The gate also enforces that
-only `main-world.js` may run in the MAIN world, and that the engine can never be
-declared on an uncovered host.
+That bundle is injected without a host permission — it needs to display a notice, not
+to read anything — so its defence is verifiable minimalism: the gate proves it contains
+no fetch hook, no storage, and none of the engine (`warn-engine` rule). The gate also
+enforces that only `main-world.js` may run in the MAIN world, and that the engine can
+never be declared on an uncovered host.
+
+### The manifest and the adapters have to agree, and nothing checked that they did
+
+The gate audits the manifest against its own hand-maintained host lists. It could not
+see the shipped code, so it missed a drift in the other direction: `www.chatgpt.com` and
+`www.claude.ai` were claimed by the adapters' host sets and matched by no manifest
+pattern. Chrome match patterns are exact, so on those hosts **nothing was injected — no
+protection, and no warning either**, because the warning is itself a content script. A
+host the code believed it covered returned silence, which is the failure the self-test
+exists to prevent, one layer below where the self-test can look.
+
+Both hosts are now in the manifest, and `test/host-coverage.test.ts` reads the shipped
+manifest and asserts both directions: every host an adapter claims is injected on, and
+every host the engine is injected on has an adapter. It also asserts each covered host
+gets all four bundles rather than some of them — a host added to three entries would run
+the engine with no preview bundle, which surfaces as a shape failure on a host that is
+actually fine — and that no pattern carries a wildcard in the host position. Each of
+those four cases was planted and shown to fail.
+
+`ADAPTER_HOSTS` replaced `KNOWN_UNCOVERED_HOSTS`, which listed the hosts we do *not*
+cover. Its comment claimed the self-test used it; nothing in `src/` ever imported it, and
+it had drifted to naming `x.com` and a bare `perplexity.ai` that appear nowhere else. A
+list nothing reads cannot stay true.
+
+`scanManifest` also had no planted-violation harness. Every source and HTML rule has one,
+enforced for completeness against the rule tables, but the manifest rules were
+hand-asserted and several had never been shown to fire — in the one rule set that decides
+where the engine is allowed to run. `test/manifest-rules.test.ts` closes that: it reads
+`scanManifest`'s own source, normalises every message it can emit, and fails if any lacks
+a planted violation.
 
 ## The pre-send preview
 

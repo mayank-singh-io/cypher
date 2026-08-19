@@ -6,8 +6,10 @@
   "minimum_chrome_version": "111",
   "host_permissions": [
     "https://chatgpt.com/*",
+    "https://www.chatgpt.com/*",
     "https://chat.openai.com/*",
-    "https://claude.ai/*"
+    "https://claude.ai/*",
+    "https://www.claude.ai/*"
   ],
   "background": {
     "service_worker": "background.js",
@@ -17,8 +19,10 @@
     {
       "matches": [
         "https://chatgpt.com/*",
+        "https://www.chatgpt.com/*",
         "https://chat.openai.com/*",
-        "https://claude.ai/*"
+        "https://claude.ai/*",
+        "https://www.claude.ai/*"
       ],
       "js": [
         "content.js"
@@ -30,8 +34,10 @@
     {
       "matches": [
         "https://chatgpt.com/*",
+        "https://www.chatgpt.com/*",
         "https://chat.openai.com/*",
-        "https://claude.ai/*"
+        "https://claude.ai/*",
+        "https://www.claude.ai/*"
       ],
       "js": [
         "preview.js"
@@ -43,8 +49,10 @@
     {
       "matches": [
         "https://chatgpt.com/*",
+        "https://www.chatgpt.com/*",
         "https://chat.openai.com/*",
-        "https://claude.ai/*"
+        "https://claude.ai/*",
+        "https://www.claude.ai/*"
       ],
       "js": [
         "stats.js"
@@ -56,8 +64,10 @@
     {
       "matches": [
         "https://chatgpt.com/*",
+        "https://www.chatgpt.com/*",
         "https://chat.openai.com/*",
-        "https://claude.ai/*"
+        "https://claude.ai/*",
+        "https://www.claude.ai/*"
       ],
       "js": [
         "main-world.js"
