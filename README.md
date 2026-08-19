@@ -56,7 +56,7 @@ unproven until someone repeats the payload inspection on claude.ai.
 
 ```sh
 npm install
-npm run verify     # typecheck + 314 tests + build + C1 gate
+npm run verify     # typecheck + 315 tests + build + C1 gate
 npm run corpus     # G3 detection report over the 40-document corpus
 npm run calibrate  # measured basis for the codename-breadth threshold
 npm run bench      # Layer 1 latency by input size
@@ -661,6 +661,32 @@ misfires often enough to tune* — the only feedback loop the engine has from re
 use. A category everyone overrides must not look identical to one that works.
 At per-person, per-timestamp granularity the same number would be disciplinary,
 which is precisely why that granularity does not exist.
+
+### It is personal and local, not departmental
+
+Worth stating plainly, because the naming invites the opposite reading. **Nothing on
+this page requires Government Mode.** `stats.js` is injected on every covered host with
+no policy reference, `record()` runs on every prompt, and the page reads
+`chrome.storage.local`. A solo user with no policy file opens it from the toolbar and
+sees everything a deployment would. "Department" describes only the **export**: a human
+clicks Export and hands over a file. The data itself never leaves the machine.
+
+That matters most for the degradation counter. If an additive detector is skipped, the
+count reaches the person running Cypher standalone — it is not a department-only signal,
+and `test/stats-aggregate-only.test.ts` asserts it works with no policy configured
+rather than leaving that to be inferred from a missing import.
+
+A note appears **above the tiles** whenever that count is non-zero, saying which
+protection was unaffected and that a rising count means something is broken rather than
+quiet. It was previously only in the footer meta line — small, grey, at the bottom:
+present but not discoverable, which for a silent-failure signal is close to useless. It
+is a note and not a tile on purpose, since a tile reading `0` most days would be a
+status claim and C5 forbids reassurance.
+
+**The residual limit, stated rather than glossed:** this is discoverable, not announced.
+It still requires opening the dashboard. Reaching the user without that would mean a
+toolbar badge, which needs service-worker messaging the C1 gate forbids from the engine
+bundle — the tradeoff recorded further down.
 
 ### Two caveats on the page, not one
 
