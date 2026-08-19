@@ -149,6 +149,29 @@ export const PATTERNS: PatternRule[] = [
     re: /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----[\s\S]*?-----END (?:[A-Z]+ )?PRIVATE KEY-----/g,
     severity: 'high',
   },
+  /*
+   * Vendor-prefixed credentials.
+   *
+   * A published prefix is the strongest evidence available for a secret: it is
+   * self-identifying, needs no threshold and no nearby cue, and cannot false-positive
+   * on ordinary text. So the answer to "we miss unbranded secrets" is first to stop
+   * missing the branded ones -- there were four rules here and the list below is what
+   * was actually absent.
+   *
+   * Supabase is worth spelling out because it prompted this. Its legacy anon and
+   * service_role keys are JWTs, so `jwt` already caught them; the current format is
+   * `sb_publishable_` / `sb_secret_`, which is a prefix. Neither case ever needed a
+   * heuristic.
+   */
+  {
+    // Before openai-key, which would otherwise claim the same span via `sk-`. Both are
+    // API_KEY so the token is identical either way; what is at stake is only which
+    // detector the corpus report names.
+    id: 'anthropic-key',
+    category: 'API_KEY',
+    re: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/g,
+    severity: 'high',
+  },
   {
     id: 'openai-key',
     category: 'API_KEY',
@@ -165,6 +188,51 @@ export const PATTERNS: PatternRule[] = [
     id: 'github-token',
     category: 'API_KEY',
     re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/g,
+    severity: 'high',
+  },
+  {
+    // Fixed length, not open-ended: a Google API key is AIza plus exactly 35.
+    id: 'google-api-key',
+    category: 'API_KEY',
+    re: /\bAIza[0-9A-Za-z_-]{35}\b/g,
+    severity: 'high',
+  },
+  {
+    id: 'supabase-key',
+    category: 'API_KEY',
+    re: /\bsb_(?:secret|publishable)_[A-Za-z0-9_-]{20,}\b/g,
+    severity: 'high',
+  },
+  {
+    id: 'slack-token',
+    category: 'API_KEY',
+    re: /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/g,
+    severity: 'high',
+  },
+  {
+    // Live keys only. A test key (sk_test_) is not a secret worth interrupting anyone
+    // over, and flagging it would train people to dismiss the preview.
+    id: 'stripe-key',
+    category: 'API_KEY',
+    re: /\b(?:sk|rk)_live_[0-9A-Za-z]{20,}\b/g,
+    severity: 'high',
+  },
+  {
+    id: 'gitlab-token',
+    category: 'API_KEY',
+    re: /\bglpat-[0-9A-Za-z_-]{20,}\b/g,
+    severity: 'high',
+  },
+  {
+    id: 'huggingface-token',
+    category: 'API_KEY',
+    re: /\bhf_[A-Za-z0-9]{30,}\b/g,
+    severity: 'high',
+  },
+  {
+    id: 'npm-token',
+    category: 'API_KEY',
+    re: /\bnpm_[A-Za-z0-9]{36}\b/g,
     severity: 'high',
   },
   {

@@ -93,6 +93,73 @@ describe('Layer 1 — severity and noise', () => {
   });
 });
 
+describe('Layer 1 — vendor-prefixed credentials', () => {
+  // A published prefix is the strongest evidence a secret can carry: self-identifying,
+  // no threshold, no cue, and it cannot fire on ordinary prose. There were four of
+  // these rules; these are the ones that were missing.
+  //
+  // Every value below is invented. None is a real credential, and none needs to be:
+  // the rule is the prefix plus a length, so a plausible tail is enough to exercise it.
+  const CASES: ReadonlyArray<readonly [string, string]> = [
+    ['anthropic-key', 'sk-ant-api03-Ab3xY9pQ2rT7uV1wZ5mN8kJ4hG6dF0sL'],
+    ['openai-key', 'sk-proj-Ab3xY9pQ2rT7uV1wZ5mN8kJ4hG6dF0sL'],
+    ['aws-access-key', 'AKIAIOSFODNN7EXAMPLE'],
+    ['github-token', 'ghp_9xKq2mNpR7tWvZ4aB8cD1eF3gH5jL6nP0sQt'],
+    ['google-api-key', 'AIza9xKq2mNpR7tWvZ4aB8cD1eF3gH5jL6nP0sQ'],
+    ['supabase-key', 'sb_secret_9xKq2mNpR7tWvZ4aB8cD1eF3gH5jL6nP'],
+    ['supabase-key', 'sb_publishable_9xKq2mNpR7tWvZ4aB8cD1eF3gH'],
+    ['slack-token', 'xoxb-1234567890-1234567890-Ab3xY9pQ2rT7uV1wZ5mN8kJ4'],
+    ['stripe-key', 'sk_live_9xKq2mNpR7tWvZ4aB8cD1eF3'],
+    ['gitlab-token', 'glpat-9xKq2mNpR7tWvZ4aB8cD'],
+    ['huggingface-token', 'hf_9xKq2mNpR7tWvZ4aB8cD1eF3gH5jL6nP0sQ'],
+    ['npm-token', 'npm_9xKq2mNpR7tWvZ4aB8cD1eF3gH5jL6nP0sQt'],
+  ];
+
+  for (const [id, value] of CASES) {
+    it(`catches a ${id}`, () => {
+      const found = layer1.detect(`config: TOKEN=${value}`).find((f) => f.category === 'API_KEY');
+      expect(found, value).toBeDefined();
+      expect(found?.severity).toBe('high');
+      // The whole credential, not a prefix of it: a partially covered span is a leak
+      // wearing the clothes of a detection.
+      expect(found?.text).toBe(value);
+    });
+  }
+
+  it('names the vendor rule rather than a more general one where they overlap', () => {
+    // `sk-ant-…` also satisfies openai-key's `sk-` shape. Both are API_KEY so the token
+    // is identical, but the report should say which vendor it was.
+    const found = resolveOverlaps(
+      layer1.detect('ANTHROPIC_API_KEY=sk-ant-api03-Ab3xY9pQ2rT7uV1wZ5mN8kJ4hG6dF0sL'),
+    ).filter((f) => f.category === 'API_KEY');
+    expect(found, 'exactly one finding, not two overlapping ones').toHaveLength(1);
+    expect(found[0]?.detector).toBe('layer1:anthropic-key');
+  });
+
+  it('needs the length, not just the prefix', () => {
+    // A bare prefix in prose is not a credential. Someone writing about the format --
+    // "keys now start with sb_secret_" -- must not trip an alarm.
+    for (const near of [
+      'AIzaShort',
+      'hf_tooshort',
+      'npm_9xKq2mNpR7tWvZ4aB8cD',
+      'glpat-short',
+      'sb_secret_short',
+      'keys now start with sb_secret_ and are longer than the old ones',
+      'the sk_test_9xKq2mNpR7tWvZ4aB8cD1eF3 key is not a live one',
+    ]) {
+      expect(categories(near), near).not.toContain('API_KEY');
+    }
+  });
+
+  it('does not fire on ordinary prose that merely mentions the vendors', () => {
+    const memo =
+      'Please raise a ticket with Google and Slack about the npm registry outage, and ' +
+      'ask GitLab whether the Stripe webhook was retried.';
+    expect(layer1.detect(memo)).toEqual([]);
+  });
+});
+
 describe('Layer 1 — separators', () => {
   // Every one of these forms was undetected before. Not because the checksum
   // rejected them -- `onlyDigits` strips before validating, and always did -- but
