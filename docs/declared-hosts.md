@@ -179,8 +179,8 @@ whose `matchesHost` comes from build input rather than a hard-coded `Set` — pl
 manifest generation and the gate rules in §3.
 
 **Ordering note, not a dependency.** The Anthropic template's reuse is only trustworthy
-once `claude.ts` has been run against real traffic; `README.md` currently says to treat
-it as unproven. That verification is separate work and is not part of this document.
+once `claude.ts` has been run against real traffic; the README and `docs/design.md`
+currently say to treat it as unproven. That verification is separate work and is not part of this document.
 
 ## 6. Four questions this design has to answer before code
 

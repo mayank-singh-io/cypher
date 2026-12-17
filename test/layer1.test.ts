@@ -239,7 +239,7 @@ describe('Layer 1 — separators', () => {
   it('leaves dot- and comma-separated digits alone, deliberately', () => {
     // Not an oversight. `212.58.244.100` is twelve digits beginning 2-9 and one in
     // ten such addresses passes Verhoeff; Indian digit grouping collides the same
-    // way. This is the boundary of the accidental-exposure claim in the README, and
+    // way. This is the boundary of the accidental-exposure claim in docs/design.md, and
     // an evader who knows it can step over it.
     expect(categories('host 212.58.244.100 responded')).not.toContain('AADHAAR');
     expect(categories('sanctioned 41,20,000,1234 rupees')).not.toContain('AADHAAR');

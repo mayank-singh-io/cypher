@@ -81,7 +81,7 @@ pre-flight and a completion), since only the one carrying the prompt should be c
 
 **Context.** `src/adapters/claude.ts` is a reconstruction. It was written from knowledge of
 the API and is heavily tested, but it has never been run against real traffic. The README
-lists this under "Known gaps", and `docs/capturing-a-host.md` calls it a reconstruction.
+says so, `docs/design.md` lists it under "Known gaps", and `docs/capturing-a-host.md` calls it a reconstruction.
 ChatGPT was verified by hand on 2026-08-19, and Claude has had no equivalent check.
 
 **To do.**
@@ -100,7 +100,7 @@ ChatGPT was verified by hand on 2026-08-19, and Claude has had no equivalent che
 
 **Done when.** Either `test/claude-real-shape.test.ts` freezes the observed shape, in the
 style of `test/chatgpt-real-shape.test.ts` with a provenance comment giving the date, or
-the differences are recorded and the adapter is corrected. The README then stops calling the
+the differences are recorded and the adapter is corrected. The README and `docs/design.md` then stop calling the
 adapter a reconstruction, and says when it was checked.
 
 ---

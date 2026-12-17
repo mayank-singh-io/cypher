@@ -145,9 +145,9 @@ site. Before calling an adapter done:
 4. Reload and send a second turn in the same conversation, to check the token numbering stays
    consistent across the thread.
 
-Record what you observed and when, in the real-shape test's comment and in the README. Until
+Record what you observed and when, in the real-shape test's comment and in the README's "Works on" line and in `docs/design.md`. Until
 someone has done this, the adapter is a **reconstruction** and should be described as one.
-Today that describes Claude, and `README.md` says so under "Known gaps".
+Today that describes Claude, and the README says so on its "Works on" line and `docs/design.md` under "Known gaps".
 
 ## What happens when an adapter is wrong
 

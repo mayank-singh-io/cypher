@@ -14,7 +14,7 @@
  * measures the separation it produces and the shipped threshold is taken from that
  * measurement rather than from taste.
  *
- * The residual limit is real and stated in the README: a literal that is common in
+ * The residual limit is real and stated in docs/design.md: a literal that is common in
  * the world but absent from this text cannot be caught here. The check is a net,
  * not a proof.
  */
