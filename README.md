@@ -1,5 +1,23 @@
 # Cypher
 
+Cypher is a browser extension that redacts names, ID numbers and other confidential values on your own device before a prompt reaches a cloud AI tool, then restores them locally in the answer.
+
+<!-- TODO: GIF of the redact-and-restore round trip goes here -->
+
+## Try it
+
+1. Download the zip from the [latest release](https://github.com/mayank-singh-io/cypher/releases/latest) and unzip it.
+2. Open `chrome://extensions` and switch on **Developer mode**.
+3. Click **Load unpacked** and select the unzipped folder (the one containing `manifest.json`).
+
+**Build from source:** `npm install && npm run verify` (typecheck, tests, build, no-egress check). The extension is built into `dist/`.
+
+Licensed under [MIT](LICENSE).
+
+---
+
+## Design notes
+
 Redacts confidential values on your own device before a prompt reaches a cloud AI
 tool, and restores them locally in the answer. The provider never receives the
 identifiers.
