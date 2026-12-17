@@ -1,0 +1,7 @@
+SETUP NOTES — nothing here is a payment address
+
+Install the pinned tools with npm install typescript@latest vitest@next and then check
+that the lockfile has not moved.
+
+To reach the test machine use ssh deploy@staging, or root@localhost when running the
+container on your own laptop. The old alias build@runner no longer works.

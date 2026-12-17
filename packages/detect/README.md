@@ -4,7 +4,8 @@ Detect and redact Indian personal identifiers and API secrets in text, using the
 real checksums rather than just regular expressions.
 
 - Checksum-validated: **Aadhaar** (Verhoeff), **GSTIN** (mod-36), **payment cards** (Luhn)
-- Format only, no published checksum: **PAN** (holder-type rule) and **IFSC**
+- Format only, no published checksum: **PAN** (holder-type rule), **IFSC** and **UPI ID**
+  (known payment-app suffix, or a nearby word such as "UPI")
 - **API keys and secrets**: vendor-prefixed tokens, JWTs, PEM private keys, and unbranded secrets near a cue word
 - **Email** and **phone**
 - Zero runtime dependencies. ESM, CommonJS and TypeScript types. `sideEffects: false`, so it tree-shakes.

@@ -1,9 +1,9 @@
 CYPHER DETECTION REPORT
 ------------------------------------------------------------------------------
-corpus        46 documents, 19,832 characters
+corpus        48 documents, 20,441 characters
 engine        Layer 1 (patterns + checksums) + Layer 2 (gazetteer + anchors)
               + Government Mode: 12 rules from "PWD Division II, Lucknow"
-clean docs    21 carry no labels and must produce nothing
+clean docs    22 carry no labels and must produce nothing
 
 No percentage is published. Counts are raw and the corpus is committed, so
 these numbers can be rerun and disputed. Every FP and every miss is listed.
@@ -34,17 +34,18 @@ STRUCTURE-ONLY CATEGORIES  — reported separately, never blended above
   IFSC                 4        4       0        0    3         0       0   no checksum exists — regex only
   PAN                  8        8       0        0   12         0       0   NO PUBLISHED CHECKSUM — holder-type code only
   PHONE               15       15       0        0    5         0       0   regex only; low severity, never surfaced
-  SUBTOTAL            27       27       0        0   20         0       0   
+  UPI                  3        3       0        0    0         0       0   no checksum exists — known suffix, or a required nearby cue
+  SUBTOTAL            30       30       0        0   20         0       0   
 
 SELF-IDENTIFYING CATEGORIES
   The format itself is the evidence (PEM armour, vendor prefix, base64url triple).
 ------------------------------------------------------------------------------
   category      labelled  correct  mislab  partial   FP  FP shown   missed   evidence
   API_KEY              3        3       0        0    0         0       0   vendor-specific prefix
-  EMAIL               12       11       0        0    0         0       1   regex only
+  EMAIL               13       12       0        0    0         0       1   regex only
   JWT                  1        1       0        0    0         0       0   three base64url segments
   PRIVATE_KEY          1        1       0        0    0         0       0   literal PEM armour
-  SUBTOTAL            17       16       0        0    0         0       1   
+  SUBTOTAL            18       17       0        0    0         0       1   
 
 GAZETTEER CATEGORIES  (Layer 2)  — reported separately again
   No format at all. An anchor vouches for the span: honorific, designation, known
@@ -114,7 +115,7 @@ DETECTION RULES — what each rule actually contributed
   layer1:aadhaar                       17       17       0        0    0         0
   layer1:aws-access-key                 1        1       0        0    0         0
   layer1:card                           5        3       0        0    2         2
-  layer1:email                         11       11       0        0    0         0
+  layer1:email                         12       12       0        0    0         0
   layer1:github-token                   1        1       0        0    0         0
   layer1:gstin                          4        4       0        0    0         0
   layer1:ifsc                           7        4       0        0    3         0
@@ -124,6 +125,8 @@ DETECTION RULES — what each rule actually contributed
   layer1:pan                           20        8       0        0   12         0
   layer1:private-key                    1        1       0        0    0         0
   layer1:secret-entropy                 2        2       0        0    0         0
+  layer1:upi                            2        2       0        0    0         0
+  layer1:upi-unlisted                   1        1       0        0    0         0
   layer2:designation                   13       11       0        0    2         0
   layer2:org-by-firm-prefix             2        2       0        0    0         0
   layer2:org-by-head                    2        2       0        0    0         0
@@ -218,7 +221,7 @@ MISLABELLED BUT PROTECTED  (1)
 
 THE USER WE MUST NOT ANNOY
 ------------------------------------------------------------------------------
-  21 documents contain nothing sensitive. Several deliberately carry
+  22 documents contain nothing sensitive. Several deliberately carry
   identifier-shaped decoys: twelve-digit challan and consignment numbers that fail
   Verhoeff, PAN-shaped drawing sheet codes, IFSC-shaped part numbers, and a
   Luhn-valid sixteen-digit account number that is not a card.
@@ -234,8 +237,8 @@ THE USER WE MUST NOT ANNOY
 
 LATENCY ON THIS CORPUS  (G5, per document)
 ------------------------------------------------------------------------------
-  median per document   0.068 ms
-  slowest document      0.255 ms at 1.84 KB
-  per KB                0.161 ms/KB
+  median per document   0.041 ms
+  slowest document      0.199 ms at 1.81 KB
+  per KB                0.099 ms/KB
   budget                Layer 1 under 5 ms  -> MET
 

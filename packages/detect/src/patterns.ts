@@ -191,6 +191,48 @@ const SECRET_CUE =
 const hasSecretEntropy = (candidate: string): boolean =>
   shannon(candidate) >= (looksHex(candidate) ? SECRET_ENTROPY_MIN_HEX : SECRET_ENTROPY_MIN);
 
+/**
+ * UPI suffixes that are evidence on their own.
+ *
+ * A UPI ID has no checksum, so the suffix is the only structure there is. These are the
+ * handles of widely used payment apps, taken from public lists that cite NPCI. The list is
+ * deliberately partial, because a complete one would be out of date by the next release. A
+ * suffix missing from it is not missed, it just needs a cue: see `upi-unlisted`. Being out
+ * of date therefore costs an uncued detection, never a cued one.
+ */
+export const UPI_SUFFIXES = [
+  // Google Pay
+  'okaxis', 'okhdfcbank', 'okicici', 'oksbi',
+  // PhonePe
+  'ybl', 'ibl', 'axl',
+  // Paytm
+  'paytm', 'ptaxis', 'pthdfc', 'ptsbi', 'ptyes',
+  // Amazon Pay
+  'apl', 'yapl', 'rapl',
+  // WhatsApp
+  'waaxis', 'wahdfcbank', 'waicici', 'wasbi',
+  // BHIM
+  'upi',
+];
+
+/**
+ * The part before the `@`, and what may not precede it.
+ *
+ * The lookbehind stops a match starting partway through something longer: the tail of an
+ * email local part (`a+b@...`), a scoped package or a path.
+ */
+const UPI_NAME = String.raw`(?<![\w.%+@/-])[A-Za-z0-9][A-Za-z0-9._-]{1,255}`;
+
+/**
+ * What may not follow the suffix. This is what settles UPI against EMAIL: a suffix that
+ * continues into `.com` is a domain, so `x@okaxis.com` is an email and never reaches
+ * `resolveOverlaps`. A full stop ending a sentence is still allowed.
+ */
+const UPI_END = String.raw`(?![\w@]|[.-]\w)`;
+
+const UPI_CUE =
+  /\b(?:UPI|VPA|BHIM|GPay|Google\s+Pay|PhonePe|Paytm|virtual\s+payment\s+address)\b/i;
+
 export const PATTERNS: PatternRule[] = [
   {
     id: 'aadhaar',
@@ -247,6 +289,35 @@ export const PATTERNS: PatternRule[] = [
       distant: 'medium',
       absent: 'low',
     },
+  },
+  {
+    id: 'upi',
+    category: 'UPI',
+    // Wins over `in-phone` for `98xxxxxxxx@ybl`, which is the commonest kind of UPI ID:
+    // the two start together and this one is longer and more severe.
+    re: new RegExp(`${UPI_NAME}@(?:${UPI_SUFFIXES.join('|')})${UPI_END}`, 'gi'),
+    severity: 'medium',
+  },
+  {
+    /*
+     * Any other suffix, and only beside a cue.
+     *
+     * `name@word` is also `react@latest`, `root@localhost` and `deploy@staging`. Those are
+     * often what the prompt is about, so substituting them silently is not free and an
+     * uncued match is dropped, for the reason given on `context.absent`. `distant` is
+     * dropped too: one mention of UPI in a README says nothing about its install command.
+     *
+     * npm's usual dist-tags are excluded outright, because `npm install upi-sdk@latest`
+     * supplies its own cue.
+     */
+    id: 'upi-unlisted',
+    category: 'UPI',
+    re: new RegExp(
+      `${UPI_NAME}@(?!(?:latest|next|beta|alpha|canary|localhost)\\b)[A-Za-z][A-Za-z0-9]{1,63}${UPI_END}`,
+      'g',
+    ),
+    severity: 'medium',
+    context: { re: UPI_CUE, window: 60, distant: 'drop', absent: 'drop' },
   },
   {
     id: 'private-key',
