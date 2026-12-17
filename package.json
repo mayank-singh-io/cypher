@@ -17,6 +17,7 @@
     "ci:no-egress": "node scripts/ci-no-egress.mjs",
     "verify": "npm run typecheck && npm run test && npm run build && npm run ci:no-egress",
     "bench": "node scripts/bench.mjs",
+    "demo:gif": "node docs/demo/build-gif.mjs",
     "corpus": "node scripts/corpus-report.mjs",
     "calibrate": "node scripts/calibrate-terms.mjs",
     "calibrate:entropy": "node scripts/calibrate-entropy.mjs",

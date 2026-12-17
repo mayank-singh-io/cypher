@@ -2,7 +2,8 @@
 
 Cypher is a browser extension that redacts names, ID numbers and other confidential values on your own device before a prompt reaches a cloud AI tool, then restores them locally in the answer.
 
-<!-- TODO: GIF of the redact-and-restore round trip goes here -->
+<p align="center"><img src="docs/assets/redact-restore.gif" alt="Animation in five steps: a prompt naming a person, a place, an Aadhaar number and an email is written; Cypher highlights those four values on the device; the provider receives only placeholders such as [PERSON_1] and [AADHAAR_1]; it replies using the placeholders; and Cypher restores the real values in the reply on the device." width="720"></p>
+<p align="center"><sub>Illustration, not a screen recording: the real Cypher detection, substitution and restore code running on a mock chat page. The provider's reply is scripted, and every value shown is synthetic.</sub></p>
 
 **Works on:** ChatGPT (chatgpt.com), verified on real traffic. Claude (claude.ai), implemented but not yet verified on real traffic. Gemini, Copilot, DeepSeek, Perplexity and Grok are not covered, and Cypher says so with a notice on those sites rather than staying silent.
 

@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Cypher: redact and restore (demo)</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:960px;height:540px;overflow:hidden}
+body{background:#0d1117;color:#c9d1d9;font:17px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:16px 28px;border-bottom:1px solid #30363d}
+.num{width:34px;height:34px;border-radius:50%;background:#00e5a0;color:#0d1117;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:18px}
+.steptext{font-size:21px;font-weight:600;color:#fff}
+.brand{margin-left:auto;font:600 15px "Cascadia Mono",Consolas,monospace;color:#00e5a0}
+main{flex:1;display:grid;grid-template-columns:1fr 70px 1fr;padding:18px 28px;gap:0}
+.col{display:flex;flex-direction:column;gap:12px}
+.coltitle{font:600 13px "Cascadia Mono",Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.left .coltitle{color:#00e5a0}.right .coltitle{color:#8b949e}
+.box{border:1px solid #30363d;border-radius:10px;padding:12px 14px;background:#161b22;opacity:.45;transition:none;min-height:0}
+.box.live{opacity:1;border-color:#3d4650}
+.left .box.live{border-color:#00e5a0}
+.lab{font:600 12px "Cascadia Mono",Consolas,monospace;color:#8b949e;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}
+.txt{font-size:17px;line-height:1.55;word-break:break-word}
+.empty{color:#6e7681;font-style:italic}
+.gap{display:flex;align-items:center;justify-content:center}
+.gap div{width:2px;height:90%;background:repeating-linear-gradient(#30363d 0 6px,transparent 6px 12px)}
+mark{background:none;color:#0d1117;padding:1px 5px;border-radius:5px;font-weight:600}
+.c-person{background:#ffb86b}.c-place{background:#79c0ff}.c-aadhaar{background:#00e5a0}.c-email{background:#d2a8ff}
+.chips{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{color:#0d1117;font:700 12px "Cascadia Mono",Consolas,monospace;padding:2px 8px;border-radius:999px}
+.tok{font-family:"Cascadia Mono",Consolas,monospace;font-size:15px;background:#21262d;border:1px solid #484f58;color:#e6edf3;padding:0 5px;border-radius:5px}
+footer{padding:9px 28px;border-top:1px solid #30363d;font-size:12.5px;color:#8b949e}
+</style></head><body>
+<header><div class="num" id="stepnum">1</div><div class="steptext" id="steptext"></div><div class="brand">Cypher</div></header>
+<main>
+ <section class="col left">
+  <div class="coltitle">On your device</div>
+  <div class="box live" id="promptbox"><div class="lab">You write</div><div class="txt" id="prompt"></div><div class="chips" id="chips"></div></div>
+  <div class="box" id="seenbox"><div class="lab">You see</div><div class="txt" id="seen"></div></div>
+ </section>
+ <div class="gap"><div></div></div>
+ <section class="col right">
+  <div class="coltitle">The AI provider</div>
+  <div class="box" id="sentbox"><div class="lab">It receives</div><div class="txt" id="sent"></div></div>
+  <div class="box" id="replybox"><div class="lab">It replies</div><div class="txt" id="reply"></div></div>
+ </section>
+</main>
+<footer>Illustration, not a screen recording. Detection, substitution and restoration are the real Cypher engine running on this page; the provider's reply is scripted. All values are synthetic.</footer>
+<script>/*BUNDLE*/</script>
+<script>Demo.render(Number((location.hash.match(/step=(\d)/)||[,0])[1]));</script>
+</body></html>
