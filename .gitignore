@@ -6,3 +6,4 @@ dist/
 .claude/
 _bmad/
 _bmad-output/
+*.zip
