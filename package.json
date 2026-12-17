@@ -2,6 +2,7 @@
   "name": "cypher",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "On-device redaction before prompts reach cloud AI tools.",
   "type": "module",
   "scripts": {

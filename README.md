@@ -15,8 +15,6 @@ error reporting. `npm run ci:no-egress` enforces that against the built bundle,
 and every rule in it has a planted-violation test — a gate that has never been
 shown to fail is not evidence of anything.
 
-Plan: `~/.claude/plans/cypher-is-a-browser-abundant-waffle.md`
-
 `dist/` is **not committed** — it is build output. Run `npm run build` before loading
 the extension.
 

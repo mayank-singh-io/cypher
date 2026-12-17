@@ -1,3 +1,8 @@
 node_modules/
 dist/
 *.log
+
+# Agent-workflow tooling (BMAD) - local working files, not product code
+.claude/
+_bmad/
+_bmad-output/
