@@ -88,7 +88,7 @@ unproven until someone repeats the payload inspection on claude.ai.
 
 ```sh
 npm install
-npm run verify     # typecheck + 431 tests + build + C1 gate
+npm run verify     # typecheck + tests + build + egress gate
 npm run corpus     # G3 detection report over the 46-document corpus
 npm run calibrate  # measured basis for the codename-breadth threshold
 npm run calibrate:entropy   # measured basis for the secret-entropy thresholds
