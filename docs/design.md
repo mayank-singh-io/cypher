@@ -253,10 +253,23 @@ PLACE               22       22       0   0         0       0
 DESIGNATION         12       11       1   2         0       0
 ```
 
-Zero misses, zero surfaced false positives. Median 0.031 ms per document, and the
-whole engine bundle including every gazetteer is **40 KB** — so the original
-spec's "bundled NER model inflates package size by an order of magnitude" risk
-does not arise.
+Zero misses, zero surfaced false positives. Speed and size, measured on 2026-12-18 on one
+Windows 10 machine with Node 24.18.0 (latency moves from run to run, so these are ranges
+from that machine, not guarantees):
+
+- **Latency per document.** Median **0.045–0.049 ms** across five runs of `npm run corpus`,
+  over the 46 corpus documents (431 characters on average), for the whole engine: Layer 1,
+  Layer 2 and the example department policy. The slowest document took 0.19–0.22 ms, at
+  1.84 KB. Layer 1 on its own, from `npm run bench` on synthetic repeated text: mean
+  0.07 ms at 1.1 KB, 0.69 ms at 16 KB and 2.71 ms at 64 KB.
+- **Bundle size.** `src/engine/index.ts` — Layer 1, Layer 2 with every gazetteer, and the
+  policy detector — bundled by esbuild the way the build does it, unminified, is
+  **48 KB** (49,406 bytes; 1 KB = 1,024 bytes). Minified it is 26 KB, and 10 KB gzipped.
+  The shipped `dist/content.js` is 87 KB because it adds the adapters, the self-test, the
+  banner and the rest of the content script around the engine.
+
+Either way the original spec's "bundled NER model inflates package size by an order of
+magnitude" risk does not arise.
 
 The honest limits: a list cannot generalise to a surname, place or office it has
 never seen, and the lists here are a few hundred entries where a shipping product
