@@ -1,6 +1,6 @@
 CYPHER DETECTION REPORT
 ------------------------------------------------------------------------------
-corpus        46 documents, 19,775 characters
+corpus        46 documents, 19,832 characters
 engine        Layer 1 (patterns + checksums) + Layer 2 (gazetteer + anchors)
               + Government Mode: 12 rules from "PWD Division II, Lucknow"
 clean docs    21 carry no labels and must produce nothing
@@ -234,8 +234,8 @@ THE USER WE MUST NOT ANNOY
 
 LATENCY ON THIS CORPUS  (G5, per document)
 ------------------------------------------------------------------------------
-  median per document   0.040 ms
-  slowest document      0.166 ms at 1.81 KB
-  per KB                0.096 ms/KB
+  median per document   0.068 ms
+  slowest document      0.255 ms at 1.84 KB
+  per KB                0.161 ms/KB
   budget                Layer 1 under 5 ms  -> MET
 
