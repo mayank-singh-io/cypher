@@ -1,0 +1,66 @@
+name: New identifier pattern
+description: Propose a new identifier or secret for the india-pii detector (packages/detect).
+title: "Pattern: <identifier>"
+labels: ["pattern"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Patterns live in [`packages/detect`](https://github.com/mayank-singh-io/cypher/tree/master/packages/detect) and are published as
+        [`india-pii`](https://www.npmjs.com/package/india-pii).
+
+        **Use synthetic examples only. Never a real identifier, including your own.** For a
+        number with a checksum, compute a valid one rather than inventing it.
+  - type: input
+    id: identifier
+    attributes:
+      label: Identifier
+      description: What it is, and who issues it.
+    validations:
+      required: true
+  - type: textarea
+    id: format
+    attributes:
+      label: Format
+      description: Length, character classes and any fixed positions. Link the specification or the official source.
+    validations:
+      required: true
+  - type: dropdown
+    id: checksum
+    attributes:
+      label: Is there a published checksum or structural rule?
+      description: This decides how much evidence the match carries. PAN and IFSC have none, and are reported as format-only.
+      options:
+        - Yes, a published checksum
+        - A documented structural rule, no checksum
+        - Format only
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: lookalikes
+    attributes:
+      label: What else has the same shape?
+      description: Order numbers, part codes, ordinary words, other identifiers this pattern would collide with. This is the main cost of a new pattern.
+    validations:
+      required: true
+  - type: textarea
+    id: cues
+    attributes:
+      label: Nearby words that would confirm it
+      description: Words that usually appear beside the value, to demote a bare match instead of surfacing it.
+  - type: textarea
+    id: examples
+    attributes:
+      label: Synthetic examples
+      description: A few values that should match, and a few that look similar but must not.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: Every example here is synthetic. None is a real person's identifier.
+          required: true

@@ -1,0 +1,79 @@
+name: New site adapter
+description: Propose or report a capture for an AI site Cypher does not cover yet.
+title: "Adapter: <site>"
+labels: ["adapter"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [docs/capturing-a-host.md](https://github.com/mayank-singh-io/cypher/blob/master/docs/capturing-a-host.md) first. A site is only
+        a candidate if it passes the three viability questions below.
+
+        **Use synthetic values only. Never paste a real Aadhaar, PAN, card, phone number, name or
+        email, including your own.** Redact anything that might be real before you post. Issues are
+        public and indexed.
+  - type: input
+    id: site
+    attributes:
+      label: Site and host names
+      description: Every host the site serves its app from, for example `chat.example.com`.
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: 1. Does the prompt leave over `fetch`?
+      description: Devtools, Network tab, with Cypher turned off. A WebSocket means we cannot protect the site today.
+      options:
+        - Yes, fetch
+        - No, WebSocket or EventSource
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: json
+    attributes:
+      label: 2. Is the request body JSON?
+      options:
+        - Yes, plain JSON
+        - No, form-encoded or another format
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: structural
+    attributes:
+      label: 3. Can the prompt be found by field name?
+      description: By name, or by matching the text you typed, not by an array position like `[0][2][0][1]`.
+      options:
+        - Yes, by field name
+        - Only by position
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: Request URL, method and body
+      description: Copy as fetch from the Network tab. Synthetic values only.
+      render: text
+  - type: textarea
+    id: response
+    attributes:
+      label: Response content-type and the first and last frames
+      description: For a stream, the first three or four frames and the last one.
+      render: text
+  - type: input
+    id: conversation
+    attributes:
+      label: Where the conversation id lives
+      description: In the request body, in the URL path, or revealed by a response frame.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: Every value in this issue is synthetic. Nothing in it is real.
+          required: true
+        - label: Cypher was turned off while I captured this.
+          required: true
