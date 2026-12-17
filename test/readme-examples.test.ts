@@ -14,7 +14,12 @@ import * as api from 'india-pii';
  * on a minimum number of checked examples: a README rewrite that quietly dropped the
  * convention would otherwise pass with nothing tested.
  */
-const README = readFileSync(new URL('../packages/detect/README.md', import.meta.url), 'utf8');
+// A Windows checkout may have turned the README's line endings into CRLF, and every pattern
+// below assumes LF. Without this, a clone on Windows finds no examples at all.
+const README = readFileSync(new URL('../packages/detect/README.md', import.meta.url), 'utf8').replace(
+  /\r\n/g,
+  '\n',
+);
 const blocks = [...README.matchAll(/```(?:ts|js)\n([\s\S]*?)```/g)].map((m) => m[1]!);
 
 /** `import { a, type B } from 'india-pii'` becomes a destructure of the real module. */
