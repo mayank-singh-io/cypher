@@ -12,6 +12,16 @@ Cypher is a browser extension that redacts names, ID numbers and other confident
 
 **Build from source:** `npm install && npm run verify` (typecheck, tests, build, no-egress check). The extension is built into `dist/`.
 
+## The detection engine, on its own
+
+[![npm version](https://img.shields.io/npm/v/india-pii.svg)](https://www.npmjs.com/package/india-pii)
+
+The Layer 1 engine behind Cypher is published as [`india-pii`](https://www.npmjs.com/package/india-pii): Aadhaar, PAN, GSTIN, IFSC, cards, API keys and other secrets, with real checksums where one exists. Zero dependencies, ESM and CommonJS. Its source is in [`packages/detect`](packages/detect).
+
+```sh
+npm install india-pii
+```
+
 Licensed under [MIT](LICENSE).
 
 ---
