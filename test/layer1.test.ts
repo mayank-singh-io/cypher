@@ -63,6 +63,48 @@ describe('Layer 1 — PAN', () => {
   });
 });
 
+describe('Layer 1 — UPI ID', () => {
+  const upi = (text: string) =>
+    resolveOverlaps(layer1.detect(text)).filter((f) => f.category === 'UPI').map((f) => f.text);
+
+  it('catches a known suffix with no cue, in any case', () => {
+    expect(upi('send it to r.kumar@okaxis today')).toEqual(['r.kumar@okaxis']);
+    expect(upi('R.KUMAR@YBL')).toEqual(['R.KUMAR@YBL']);
+    expect(upi('Pay r.kumar@oksbi.')).toEqual(['r.kumar@oksbi']);
+  });
+
+  it('covers the whole of a mobile-number UPI ID, not just the number', () => {
+    const found = resolveOverlaps(layer1.detect('send it to 9876543210@ybl today'));
+    expect(found.map((f) => [f.category, f.text])).toEqual([['UPI', '9876543210@ybl']]);
+  });
+
+  it('catches an unlisted suffix only beside a cue', () => {
+    expect(upi('My UPI ID is r.kumar@examplebank')).toEqual(['r.kumar@examplebank']);
+    expect(upi('ask r.kumar@examplebank about it')).toEqual([]);
+    expect(upi(`UPI is supported. ${'x '.repeat(60)} run deploy@staging`)).toEqual([]);
+  });
+
+  it('leaves email addresses to the email rule', () => {
+    for (const email of ['r.kumar@example.invalid', 'r.kumar@upi.example.invalid', 'a+b@paytm.invalid']) {
+      expect(categories(`UPI support is at ${email}`), email).toEqual(['EMAIL']);
+    }
+  });
+
+  it('does not flag mentions, package versions or hosts', () => {
+    for (const text of [
+      'thanks @paytm and @ybl',
+      'npm install react@latest',
+      'npm install upi-sdk@latest',
+      'npm install upi-sdk@2.1.0',
+      'npm install @scope/upi@next',
+      'ssh root@localhost',
+      'ssh deploy@staging',
+    ]) {
+      expect(upi(text), text).toEqual([]);
+    }
+  });
+});
+
 describe('Layer 1 — secrets', () => {
   it('catches a private key block across newlines', () => {
     const key = [

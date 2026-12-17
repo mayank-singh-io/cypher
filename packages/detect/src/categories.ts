@@ -17,6 +17,7 @@ export const LAYER1_CATEGORIES = [
   'CARD',
   'GSTIN',
   'IFSC',
+  'UPI',
   'API_KEY',
   'PRIVATE_KEY',
   'JWT',

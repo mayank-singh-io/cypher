@@ -1,6 +1,6 @@
 {
-  "documents": 46,
-  "characters": 19832,
+  "documents": 48,
+  "characters": 20441,
   "subtotals": {
     "checksum": {
       "labelled": 24,
@@ -12,8 +12,8 @@
       "fn": 0
     },
     "structureOnly": {
-      "labelled": 27,
-      "tp": 27,
+      "labelled": 30,
+      "tp": 30,
       "miscat": 0,
       "partial": 0,
       "fp": 20,
@@ -21,8 +21,8 @@
       "fn": 0
     },
     "selfIdentifying": {
-      "labelled": 17,
-      "tp": 16,
+      "labelled": 18,
+      "tp": 17,
       "miscat": 0,
       "partial": 0,
       "fp": 0,

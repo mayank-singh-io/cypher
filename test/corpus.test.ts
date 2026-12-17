@@ -57,7 +57,8 @@ describe('corpus integrity', () => {
     // 40 originally, plus four added with the relational anchors: two exercising
     // them and two hard negatives ("w/o" meaning without, "Post Office",
     // "resident doctor", "village level worker").
-    expect(docs).toHaveLength(46);
+    // Two more with the UPI rule: one with UPI IDs, one trap of the same shape.
+    expect(docs).toHaveLength(48);
   });
 
   it('carries enough clean documents to test the annoy-nobody case', () => {

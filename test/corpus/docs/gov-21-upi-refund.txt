@@ -1,0 +1,9 @@
+REFUND REGISTER — payment details furnished by applicants
+
+Refunds below are to be released after verification of the UPI ID.
+
+  1. UPI ID «UPI:r.kumar@okaxis», amount 450.00
+  2. UPI ID «UPI:9876543210@ybl», amount 1200.00
+  3. UPI ID «UPI:s.verma@examplebank», amount 300.00
+
+A failed transfer is to be reported to «EMAIL:refunds@example.invalid» the same day.
