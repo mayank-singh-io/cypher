@@ -1,3 +1,4 @@
+import { alias } from './aliases.mjs';
 import { build } from 'esbuild';
 import { cp, mkdir, rm } from 'node:fs/promises';
 
@@ -13,6 +14,7 @@ const common = {
   // C1: models and data ship bundled. Nothing is ever fetched at runtime, so
   // there is no external entry point to leave unmarked.
   external: [],
+  alias,
   legalComments: 'none',
 };
 

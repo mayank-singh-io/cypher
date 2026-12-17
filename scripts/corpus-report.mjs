@@ -11,6 +11,7 @@
  * never summed together, because an aggregate that mixes Verhoeff-confirmed
  * Aadhaar with regex-only PAN describes neither and flatters the weaker one.
  */
+import { alias } from './aliases.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import {
@@ -25,6 +26,7 @@ import {
 
 const bundled = await build({
   entryPoints: ['src/engine/index.ts'],
+  alias,
   bundle: true,
   format: 'esm',
   write: false,

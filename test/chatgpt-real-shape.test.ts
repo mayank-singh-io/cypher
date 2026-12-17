@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chatgptAdapter } from '../src/adapters/chatgpt.js';
 import { DETECTORS, detect } from '../src/engine/index.js';
-import { verhoeffCheckDigit } from '../src/engine/layer1/checksums.js';
+import { verhoeffCheckDigit } from 'india-pii';
 import { substitute } from '../src/engine/twin/substitute.js';
 import { Vault } from '../src/engine/twin/vault.js';
 import { restoreWhole } from '../src/engine/twin/restore.js';

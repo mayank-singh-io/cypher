@@ -12,12 +12,14 @@
  * document corpus, because the validator ships with the sample and has to behave
  * the same way on real text.
  */
+import { alias } from './aliases.mjs';
 import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { loadCorpus } from './corpus.mjs';
 
 const bundled = await build({
   entryPoints: ['src/engine/policy/validate.ts'],
+  alias,
   bundle: true,
   format: 'esm',
   write: false,
@@ -30,6 +32,7 @@ await import(
 // The validator's own sample, imported rather than re-parsed so the two cannot drift.
 const sampleBundle = await build({
   entryPoints: ['src/engine/policy/sample-text.ts'],
+  alias,
   bundle: true,
   format: 'esm',
   write: false,

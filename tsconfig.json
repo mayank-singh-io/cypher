@@ -9,6 +9,7 @@
     "noImplicitOverride": true,
     "exactOptionalPropertyTypes": true,
     "noEmit": true,
+    "paths": { "india-pii": ["./packages/detect/src/index.ts"] },
     "skipLibCheck": true,
     "types": ["chrome", "node", "vitest/globals"]
   },

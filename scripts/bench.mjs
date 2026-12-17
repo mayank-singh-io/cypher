@@ -7,7 +7,7 @@
 import { build } from 'esbuild';
 
 const bundled = await build({
-  entryPoints: ['src/engine/layer1/layer1.ts'],
+  entryPoints: ['packages/detect/src/layer1.ts'],
   bundle: true,
   format: 'esm',
   write: false,

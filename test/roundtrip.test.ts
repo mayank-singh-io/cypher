@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Layer1Detector } from '../src/engine/layer1/layer1.js';
+import { Layer1Detector } from 'india-pii';
 import { restoreWhole } from '../src/engine/twin/restore.js';
 import { substitute } from '../src/engine/twin/substitute.js';
 import { Vault } from '../src/engine/twin/vault.js';

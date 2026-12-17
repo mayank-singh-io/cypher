@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Layer1Detector } from '../src/engine/layer1/layer1.js';
-import { looksHex, shannon } from '../src/engine/layer1/entropy.js';
-import { resolveOverlaps } from '../src/engine/twin/overlap.js';
+import { Layer1Detector, looksHex, resolveOverlaps, shannon } from 'india-pii';
 import { makeAadhaar } from './checksums.test.js';
 
 const layer1 = new Layer1Detector();

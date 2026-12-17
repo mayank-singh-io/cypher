@@ -1,10 +1,11 @@
-import type { Category, Severity } from '../types.js';
+import type { Layer1Category } from './categories.js';
+import type { Severity } from './types.js';
 import { gstinMod36, luhn, verhoeff } from './checksums.js';
 import { looksHex, secretCandidateRe, shannon } from './entropy.js';
 
 export interface PatternRule {
   id: string;
-  category: Category;
+  category: Layer1Category;
   /** Must be global. Reset lastIndex before every scan. */
   re: RegExp;
   /**
@@ -124,7 +125,7 @@ const SEP = String.raw`[ \t\u00A0\u2007\u2009\u202F\u2010-\u2013\u00AD\u200B-\u2
  * documented rule is the only structural evidence available, and PAN therefore
  * carries a higher FP rate than Aadhaar by construction.
  */
-const PAN_HOLDER_TYPES = new Set('ABCFGHJLPT'.split(''));
+export const PAN_HOLDER_TYPES = new Set('ABCFGHJLPT'.split(''));
 
 /**
  * The entropy heuristic's thresholds.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gstinMod36, luhn, verhoeff, verhoeffCheckDigit } from '../src/engine/layer1/checksums.js';
+import { gstinMod36, luhn, verhoeff, verhoeffCheckDigit } from 'india-pii';
 
 /** Build a Verhoeff-valid 12-digit Aadhaar-shaped number from an 11-digit base. */
 export function makeAadhaar(base11: string): string {

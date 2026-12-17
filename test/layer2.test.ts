@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Layer2Detector } from '../src/engine/layer2/rules.js';
-import { resolveOverlaps } from '../src/engine/twin/overlap.js';
+import { resolveOverlaps } from 'india-pii';
 
 const layer2 = new Layer2Detector();
 const find = (text: string) => resolveOverlaps(layer2.detect(text));

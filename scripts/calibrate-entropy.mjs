@@ -29,7 +29,7 @@ const ROOT = process.cwd();
 
 // Reuse the shipped implementation rather than restating it, so the two cannot drift.
 const bundled = await build({
-  entryPoints: [join(ROOT, 'src/engine/layer1/entropy.ts')],
+  entryPoints: [join(ROOT, 'packages/detect/src/entropy.ts')],
   bundle: true,
   write: false,
   format: 'esm',
@@ -40,7 +40,7 @@ const { looksHex, secretCandidateRe, shannon } = await import(
 );
 
 // The shipped numbers are scraped from source, so a stale verdict is impossible.
-const patternsSource = await readFile(join(ROOT, 'src/engine/layer1/patterns.ts'), 'utf8');
+const patternsSource = await readFile(join(ROOT, 'packages/detect/src/patterns.ts'), 'utf8');
 const scrape = (name) => {
   const m = patternsSource.match(new RegExp(`const ${name} = ([\\d.]+);`));
   if (!m) throw new Error(`could not find ${name} in patterns.ts`);

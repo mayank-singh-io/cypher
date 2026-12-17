@@ -5,9 +5,13 @@
   "license": "MIT",
   "description": "On-device redaction before prompts reach cloud AI tools.",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
+    "build:detect": "npm run build -w india-pii",
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p packages/detect && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "ci:no-egress": "node scripts/ci-no-egress.mjs",

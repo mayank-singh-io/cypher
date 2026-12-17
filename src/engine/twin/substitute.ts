@@ -1,6 +1,6 @@
 import type { Finding } from '../types.js';
 import { isSurfaced } from '../types.js';
-import { resolveOverlaps } from './overlap.js';
+import { resolveOverlaps } from 'india-pii';
 import type { Vault } from './vault.js';
 
 export interface SubstitutionResult {

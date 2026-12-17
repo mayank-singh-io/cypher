@@ -1,7 +1,6 @@
-import { Layer1Detector } from './layer1/layer1.js';
+import { Layer1Detector, resolveOverlaps } from 'india-pii';
 import { Layer2Detector } from './layer2/rules.js';
 import { applyAllowList } from './policy/detector.js';
-import { resolveOverlaps } from './twin/overlap.js';
 import { isCritical, type Detector, type Finding } from './types.js';
 
 /**

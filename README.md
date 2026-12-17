@@ -431,7 +431,7 @@ only a finding when a word like `secret`, `token`, `credential` or `api_key` sit
 60 characters of it. Measured over 397 KB of real committed files, at every threshold
 tested the cue requirement removes **100% of what entropy admitted** — 170 of 170 in the
 lockfile. `npm run calibrate:entropy` prints the curve; the reasoning is recorded above
-the constants in `src/engine/layer1/patterns.ts`.
+the constants in `packages/detect/src/patterns.ts`.
 
 Two consequences worth stating rather than discovering:
 
@@ -986,7 +986,7 @@ a value to reach the provider can put it there, and nothing here stops them:
 - **Change the separators.** Dot- and comma-grouped digits are deliberately not matched
   (`2345.6789.0124`), because `212.58.244.100` is also twelve digits beginning 2-9 and
   one in ten such addresses passes Verhoeff. That trade is
-  [documented in the pattern table](src/engine/layer1/patterns.ts) and tested as a
+  [documented in the pattern table](packages/detect/src/patterns.ts) and tested as a
   deliberate choice, not a bug to be fixed later.
 - **Break the shape.** A letter `O` in place of a `0`, a Cyrillic `А` (U+0410) in place
   of an `A`, a stray letter mid-number. Every rule requires ASCII digits and ASCII

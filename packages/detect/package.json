@@ -1,0 +1,60 @@
+{
+  "name": "india-pii",
+  "version": "0.1.0",
+  "description": "Detect and redact Indian PII (Aadhaar, PAN, GSTIN, IFSC, cards) and API secrets, with real checksum validation. Zero dependencies. The engine behind Cypher.",
+  "license": "MIT",
+  "author": "Mayank Singh",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "pii",
+    "redaction",
+    "aadhaar",
+    "pan",
+    "gstin",
+    "india",
+    "verhoeff",
+    "luhn",
+    "secrets",
+    "privacy"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mayank-singh-io/cypher.git",
+    "directory": "packages/detect"
+  },
+  "homepage": "https://github.com/mayank-singh-io/cypher/tree/master/packages/detect#readme",
+  "bugs": "https://github.com/mayank-singh-io/cypher/issues",
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.5"
+  }
+}

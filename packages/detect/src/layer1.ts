@@ -1,8 +1,8 @@
-import type { Detector, Finding } from '../types.js';
+import type { Finding } from './types.js';
 import { PATTERNS, type PatternRule } from './patterns.js';
 
 /** Layer 1: pattern matching with checksum validation. Synchronous, sub-5ms budget. */
-export class Layer1Detector implements Detector {
+export class Layer1Detector {
   readonly name = 'layer1';
 
   constructor(private readonly rules: PatternRule[] = PATTERNS) {}

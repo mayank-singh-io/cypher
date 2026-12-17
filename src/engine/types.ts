@@ -3,8 +3,15 @@
  * (and any later stage) is addable and removable without touching the pipeline.
  */
 
-/** Severity drives whether a finding is surfaced, never whether it is protected. */
-export type Severity = 'high' | 'medium' | 'low';
+import {
+  LAYER1_CATEGORIES,
+  type Finding as BaseFinding,
+  type Severity,
+} from 'india-pii';
+
+// Severity, the Layer 1 category list and the finding shape belong to india-pii,
+// which owns Layer 1. This file adds what only the extension knows about.
+export type { Severity };
 
 /**
  * Every category, once, at runtime -- and the type derived from it rather than beside it.
@@ -21,17 +28,8 @@ export type Severity = 'high' | 'medium' | 'low';
  * then never restore it.
  */
 export const ALL_CATEGORIES = [
-  'AADHAAR',
-  'PAN',
-  'CARD',
-  'GSTIN',
-  'IFSC',
-  'API_KEY',
-  'PRIVATE_KEY',
-  'JWT',
-  'SECRET',
-  'EMAIL',
-  'PHONE',
+  ...LAYER1_CATEGORIES,
+  // Not Layer 1's: FILE_NO comes from a department policy, the rest from Layer 2.
   'FILE_NO',
   'PERSON',
   'ORG',
@@ -41,33 +39,8 @@ export const ALL_CATEGORIES = [
 
 export type Category = (typeof ALL_CATEGORIES)[number];
 
-export interface Finding {
-  /** Byte-agnostic character offsets into the scanned text. */
-  start: number;
-  end: number;
-  /** The matched substring. Kept because offsets shift once we substitute. */
-  text: string;
-  category: Category;
-  severity: Severity;
-  /** Which detector produced this, for the FP report and for debugging. */
-  detector: string;
-  /**
-   * Why it matched. Present when a checksum or documented structural rule
-   * confirmed it, so the FP report can separate "regex only" from "validated".
-   */
-  validated?: boolean;
-  /**
-   * Set when a SUPPRESSION rule lowered this finding's severity below what the
-   * detection rule asked for.
-   *
-   * Recorded because a suppression rule needs at least as much scrutiny as a
-   * detection rule, and in one respect more: a detection rule that is wrong makes
-   * noise, whereas a suppression rule that is wrong hides a real finding from the
-   * person who needed to see it. Carrying the rule id here is what lets the
-   * corpus report measure that cost instead of assuming it is zero.
-   */
-  suppressedBy?: string;
-}
+/** A finding from any detector in the stack: the package's shape, over the full category list. */
+export type Finding = BaseFinding<Category>;
 
 export interface Detector {
   readonly name: string;
@@ -103,8 +76,6 @@ export interface Detector {
 
 /** Absent means critical: a detector is fail-closed unless it says otherwise. */
 export const isCritical = (d: Detector): boolean => d.critical !== false;
-
-export const SEVERITY_RANK: Record<Severity, number> = { high: 3, medium: 2, low: 1 };
 
 /**
  * Low-severity findings are substituted but never surfaced.

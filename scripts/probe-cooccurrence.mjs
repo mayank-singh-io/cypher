@@ -14,6 +14,7 @@
  * must not annoy, and a rule that reaches them is noise regardless of how well it
  * does on the positives.
  */
+import { alias } from './aliases.mjs';
 import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { isCleanDocument, loadCorpus } from './corpus.mjs';
@@ -65,6 +66,7 @@ const EVENT_RE = new RegExp(`\\b(?:${EVENTS.map(escape).join('|')})\\b`, 'gi');
 // ---- load the engine --------------------------------------------------------
 const bundled = await build({
   entryPoints: ['src/engine/index.ts'],
+  alias,
   bundle: true,
   format: 'esm',
   write: false,
@@ -83,6 +85,7 @@ const docs = await loadCorpus();
 const sampleSrc = await readFile('src/engine/policy/sample-text.ts', 'utf8');
 const sampleBundle = await build({
   entryPoints: ['src/engine/policy/sample-text.ts'],
+  alias,
   bundle: true,
   format: 'esm',
   write: false,

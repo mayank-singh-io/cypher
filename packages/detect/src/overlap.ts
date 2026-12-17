@@ -1,13 +1,12 @@
-import type { Finding } from '../types.js';
-import { SEVERITY_RANK } from '../types.js';
+import { SEVERITY_RANK, type Finding } from './types.js';
 
 /**
  * Two rules can claim the same span -- a 12-digit Luhn-valid number is also
  * Aadhaar-shaped. Keep one, preferring the finding with the most evidence
  * behind it, then the most severe, then the longest.
  */
-export function resolveOverlaps(findings: Finding[]): Finding[] {
-  const score = (f: Finding) =>
+export function resolveOverlaps<F extends Finding<string>>(findings: F[]): F[] {
+  const score = (f: Finding<string>) =>
     (f.validated === true ? 4 : 0) + SEVERITY_RANK[f.severity] * 0.1;
 
   const sorted = [...findings].sort(
@@ -17,7 +16,7 @@ export function resolveOverlaps(findings: Finding[]): Finding[] {
       score(b) - score(a),
   );
 
-  const kept: Finding[] = [];
+  const kept: F[] = [];
   for (const f of sorted) {
     const clash = kept.findIndex((k) => f.start < k.end && k.start < f.end);
     if (clash === -1) {
